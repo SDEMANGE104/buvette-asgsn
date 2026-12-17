@@ -213,7 +213,7 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
    <input id="recu" inputmode="decimal" autocomplete="off" placeholder="Montant exact si vide">
    <div id="rendu"><span>Rendu monnaie</span><span class="big" id="renduVal">0,00 €</span></div>
   </div>
-  <div id="zoneCB" hidden><a id="sumupBtn" class="sumup" href="#">Payer avec SumUp</a><p class="note" style="margin:8px 0 0">L'appli SumUp s'ouvre avec le montant. Une fois le paiement accepté, revenez ici et touchez « Valider la vente ».</p></div>
+  <div id="zoneCB" hidden><a id="sumupBtn" class="sumup" href="#">Payer avec SumUp</a><p class="note" style="margin:8px 0 0">L'appli SumUp s'ouvre avec le montant. Une fois le paiement accepté, revenez ici et touchez « Valider la vente ».</p></div><p id="noteCB" class="note" hidden style="margin:8px 0 0">Encaissez le montant sur SumUp, puis touchez « Valider la vente ».</p>
   <div class="row">
    <button id="retour">Retour</button>
    <button id="valider" class="go">Valider la vente</button>
@@ -299,7 +299,7 @@ let urlSync=load('buvette.sync',null)||URL_DEF,supprQ=load('buvette.suppr',[]),e
 if(!appareil){appareil=Math.random().toString(36).slice(2,6).toUpperCase();try{localStorage.setItem('buvette.appareil',JSON.stringify(appareil))}catch{}}
 let caissiers=load('buvette.caissiers',[]),actuel=load('buvette.actuel','');
 let apresQui=null;
-let panier={},vue='caisse',jourVu=today(),db=null,mode='especes',recu=null,toastT;
+let panier={},vue='caisse',jourVu=today(),db=null,mode='especes',recu=null,toastT;window.__occupe=()=>Object.keys(panier).length>0||!!document.querySelector('#mvar.on,#modal.on,#mcode.on,#mqui.on');
 if(migre4())save('buvette.produits',produits);save('buvette.v4',true);
 
 const totalPanier=()=>Object.entries(panier).reduce((s,[k,q])=>{const a=art(k);return s+(a?a.prix*q:0)},0);
@@ -355,7 +355,7 @@ function renderPay(){
  $('#payTotal').textContent=eur(t);
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
  $('#zoneEsp').style.display=mode==='especes'?'':'none';
- $('#zoneCB').hidden=!(mode==='carte'&&cfg.sumupKey&&t>0);if(!$('#zoneCB').hidden){$('#sumupBtn').href=lienSumup(t);$('#sumupBtn').textContent='Payer '+eur(t)+' avec SumUp'}
+ $('#zoneCB').hidden=!(mode==='carte'&&cfg.sumupKey&&t>0);$('#noteCB').hidden=!(mode==='carte'&&$('#zoneCB').hidden);if(!$('#zoneCB').hidden){$('#sumupBtn').href=lienSumup(t);$('#sumupBtn').textContent='Payer '+eur(t)+' avec SumUp'}
  $('#billets').innerHTML=propositions(t).map(v=>`<button data-v="${v}" aria-pressed="${recu===v}">${v===t?'Compte juste':eur(v).replace(',00','')}</button>`).join('');
  const r=recu==null?t:recu,rd=r-t;
  $('#renduVal').textContent=rd<0?'manque '+eur(-rd):eur(rd);
@@ -368,7 +368,7 @@ $('#encaisser').addEventListener('click',ouvrePay);
 $('#retour').addEventListener('click',fermePay);
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')fermePay()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){fermePay();fermeQui();$('#mvar').classList.remove('on')}});
-document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){mode=b.dataset.m;renderPay()}});
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const av=mode;mode=b.dataset.m;renderPay();if(mode==='carte'&&av!=='carte'&&cfg.sumupKey&&totalPanier()>0){try{location.href=lienSumup(totalPanier())}catch(x){}}}});
 $('#billets').addEventListener('click',e=>{const b=e.target.closest('button');if(b){recu=+b.dataset.v;$('#recu').value='';renderPay()}});
 $('#recu').addEventListener('input',e=>{recu=e.target.value.trim()?cents(e.target.value):null;renderPay()});
 $('#valider').addEventListener('click',()=>{
@@ -518,7 +518,7 @@ renderQui();
 function etatSync(msg){
  const n=ventes.filter(v=>!v.gs||v.gsMod).length+supprQ.length;
  const t=msg||(!urlSync?'Centralisation Google Sheets non branchée (onglet Produits).':n?`Google Sheets : ${n} envoi${n>1?'s':''} en attente${navigator.onLine?'':' (pas de réseau)'}.`:'Google Sheets : tout est envoyé.');
- $('#etatSync').textContent=t+' (version 23)';$('#etatSync2').textContent=t+' (version 23)';
+ $('#etatSync').textContent=t+' (version 24)';$('#etatSync2').textContent=t+' (version 24)';
 }
 let prodMaj=load('buvette.prodMaj',0),prodAEnvoyer=load('buvette.prodEnvoi',false),prodT,dernierTir=0;
 function lienSumup(t){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -570,6 +570,6 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 }
 </script>
 <script>(function(){for(const g of ['gesturestart','gesturechange'])document.addEventListener(g,e=>e.preventDefault());document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false})})();</script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{const u=()=>r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)u()});setInterval(u,300000)}).catch(()=>{});if(navigator.serviceWorker.controller){let deja=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(deja)return;deja=true;const go=()=>{try{if(window.__occupe&&window.__occupe())return setTimeout(go,5000)}catch(e){}location.reload()};go()})}</script>
 </body>
 </html>
