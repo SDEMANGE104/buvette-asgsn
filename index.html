@@ -63,6 +63,7 @@ aside h2{font-size:20px;padding:12px 16px;border-bottom:2px solid var(--ink)}
 .boite{background:var(--bg);border-radius:18px;width:min(560px,100%);padding:20px;max-height:100%;overflow:auto}
 .boite .big{font-size:52px;margin:4px 0 14px}
 .seg{display:flex;gap:8px;margin-bottom:14px}
+.sumup{display:flex;align-items:center;justify-content:center;min-height:64px;border-radius:14px;background:#000;color:#fff;font-size:21px;font-weight:800;text-decoration:none;margin-top:14px}
 .seg button{flex:1;min-height:58px;font-size:19px;border:2px solid var(--line);background:var(--bg)}
 .seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 #billets{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:12px}
@@ -187,6 +188,9 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
   <h2 style="font-size:26px;margin-top:32px">Accès responsable</h2>
   <p class="note">Les bénévoles ne voient que « Encaisser » et « Récap », sans pouvoir supprimer de vente. Le cadenas 🔒 en haut donne l'accès complet avec le code ; il se referme quand l'appli est fermée.</p>
   <div class="row" style="max-width:820px"><input id="nouvCode" inputmode="numeric" placeholder="Nouveau code (4 chiffres ou plus)" autocomplete="off" style="flex:2"><button id="majCode" style="flex:1">Changer le code</button><button id="verrou" class="go" style="flex:1">Verrouiller maintenant</button></div>
+  <h2 style="font-size:26px;margin-top:32px">Paiement carte avec SumUp</h2>
+  <p class="note">Facultatif. Avec une clé d'affiliation SumUp (compte SumUp › Développeurs), le choix « Carte bancaire » propose un bouton qui ouvre l'appli SumUp avec le montant. Sans clé, rien ne change : on encaisse la carte sur le terminal puis on valide ici. La clé est envoyée à tous les téléphones.</p>
+  <div class="row" style="max-width:820px"><input id="sumupKey" placeholder="Clé d'affiliation SumUp" autocomplete="off" style="flex:3"><input id="sumupApp" placeholder="Identifiant appli Android (si SumUp le demande)" autocomplete="off" style="flex:2"><button id="sumupOk" style="flex:1">Enregistrer</button></div>
   <h2 style="font-size:26px;margin-top:32px">Produits sur tous les téléphones</h2>
   <p class="note">Quand vous modifiez un produit avec l'accès responsable, la liste est envoyée à la feuille Google et tous les téléphones la reçoivent en moins d'une minute (avec Internet).</p>
   <div class="row" style="max-width:520px"><button id="pousseProd">Envoyer cette liste à tous les téléphones</button></div>
@@ -208,6 +212,7 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
    <input id="recu" inputmode="decimal" autocomplete="off" placeholder="Montant exact si vide">
    <div id="rendu"><span>Rendu monnaie</span><span class="big" id="renduVal">0,00 €</span></div>
   </div>
+  <div id="zoneCB" hidden><a id="sumupBtn" class="sumup" href="#">Payer avec SumUp</a><p class="note" style="margin:8px 0 0">L'appli SumUp s'ouvre avec le montant. Une fois le paiement accepté, revenez ici et touchez « Valider la vente ».</p></div>
   <div class="row">
    <button id="retour">Retour</button>
    <button id="valider" class="go">Valider la vente</button>
@@ -288,6 +293,7 @@ const art=k=>{const [pid,vid]=String(k).split('~');const p=produits.find(x=>x.id
 const qteProd=id=>Object.entries(panier).reduce((s,[k,q])=>s+(k.split('~')[0]===id?q:0),0);
 let ventes=load('buvette.ventes',[]);
 const URL_DEF='https://script.google.com/macros/s/AKfycby4WvcPYHJ2gaak8-NUA-9MY9fdkFYQN8pBggYKoONtRut2N9X5xv9wdzCvf6PRaA/exec';
+let cfg=load('buvette.cfg',{});
 let urlSync=load('buvette.sync',null)||URL_DEF,supprQ=load('buvette.suppr',[]),enSync=false,appareil=load('buvette.appareil','');
 if(!appareil){appareil=Math.random().toString(36).slice(2,6).toUpperCase();try{localStorage.setItem('buvette.appareil',JSON.stringify(appareil))}catch{}}
 let caissiers=load('buvette.caissiers',[]),actuel=load('buvette.actuel','');
@@ -348,6 +354,7 @@ function renderPay(){
  $('#payTotal').textContent=eur(t);
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
  $('#zoneEsp').style.display=mode==='especes'?'':'none';
+ $('#zoneCB').hidden=!(mode==='carte'&&cfg.sumupKey&&t>0);if(!$('#zoneCB').hidden){$('#sumupBtn').href=lienSumup(t);$('#sumupBtn').textContent='Payer '+eur(t)+' avec SumUp'}
  $('#billets').innerHTML=propositions(t).map(v=>`<button data-v="${v}" aria-pressed="${recu===v}">${v===t?'Compte juste':eur(v).replace(',00','')}</button>`).join('');
  const r=recu==null?t:recu,rd=r-t;
  $('#renduVal').textContent=rd<0?'manque '+eur(-rd):eur(rd);
@@ -457,6 +464,9 @@ $('#codeFerme').addEventListener('click',()=>$('#mcode').classList.remove('on'))
 $('#mcode').addEventListener('click',e=>{if(e.target.id==='mcode')$('#mcode').classList.remove('on')});
 $('#majCode').addEventListener('click',()=>{const c=$('#nouvCode').value.trim();if(!/^\d{4,}$/.test(c)){toast('Code refusé','4 chiffres minimum');return}save('buvette.code',c);$('#nouvCode').value='';toast('Code changé','Sur ce téléphone')});
 $('#pousseProd').addEventListener('click',()=>{prodMaj=Date.now();prodAEnvoyer=true;save('buvette.prodMaj',prodMaj);save('buvette.prodEnvoi',true);synchro();toast('Liste envoyée','Les téléphones la reçoivent sous une minute')});
+function majCfgChamps(){const k=$('#sumupKey'),a=$('#sumupApp');if(k&&document.activeElement!==k)k.value=cfg.sumupKey||'';if(a&&document.activeElement!==a)a.value=cfg.sumupApp||''}
+$('#sumupOk').addEventListener('click',()=>{cfg={...cfg,sumupKey:$('#sumupKey').value.trim(),sumupApp:$('#sumupApp').value.trim()};save('buvette.cfg',cfg);prodMaj=Date.now();prodAEnvoyer=true;save('buvette.prodMaj',prodMaj);save('buvette.prodEnvoi',true);synchro();toast(cfg.sumupKey?'SumUp activé':'SumUp désactivé','Envoyé à tous les téléphones')});
+majCfgChamps();
 $('#verrou').addEventListener('click',()=>{setAdmin(false);toast('Accès verrouillé','Mode bénévole')});
 
 /* Sauvegarde en ligne (si disponible) */
@@ -507,13 +517,19 @@ renderQui();
 function etatSync(msg){
  const n=ventes.filter(v=>!v.gs||v.gsMod).length+supprQ.length;
  const t=msg||(!urlSync?'Centralisation Google Sheets non branchée (onglet Produits).':n?`Google Sheets : ${n} envoi${n>1?'s':''} en attente${navigator.onLine?'':' (pas de réseau)'}.`:'Google Sheets : tout est envoyé.');
- $('#etatSync').textContent=t+' (version 20)';$('#etatSync2').textContent=t+' (version 20)';
+ $('#etatSync').textContent=t+' (version 21)';$('#etatSync2').textContent=t+' (version 21)';
 }
 let prodMaj=load('buvette.prodMaj',0),prodAEnvoyer=load('buvette.prodEnvoi',false),prodT,dernierTir=0;
+function lienSumup(t){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const retour=location.href.split('#')[0].split('?')[0];const q=new URLSearchParams();
+ q.set('affiliate-key',cfg.sumupKey);q.set('currency','EUR');q.set('title','Buvette ASGSN');q.set('foreign-tx-id','b'+Date.now().toString(36)+appareil);q.set('skip-screen-success','true');
+ if(ios){q.set('amount',(t/100).toFixed(2));q.set('callbacksuccess',retour);q.set('callbackfail',retour)}
+ else{q.set('total',(t/100).toFixed(2));if(cfg.sumupApp)q.set('app-id',cfg.sumupApp);q.set('callback',retour)}
+ return 'sumupmerchant://pay/1.0?'+q.toString()}
 function appliqueProduits(pr){
  if(!pr||!Array.isArray(pr.liste)||!pr.liste.length||!(pr.maj>prodMaj)||prodAEnvoyer)return;
  const el=document.activeElement;if(vue==='produits'&&el&&$('#produits').contains(el)&&el.matches('input'))return;
- produits=JSON.parse(JSON.stringify(pr.liste));prodMaj=pr.maj;fixRetours();migre4();save('buvette.produits',produits);save('buvette.prodMaj',prodMaj);
+ produits=JSON.parse(JSON.stringify(pr.liste));prodMaj=pr.maj;if(pr.cfg&&typeof pr.cfg==='object'){cfg=pr.cfg;save('buvette.cfg',cfg);majCfgChamps()}fixRetours();migre4();save('buvette.produits',produits);save('buvette.prodMaj',prodMaj);
  for(const k of Object.keys(panier))if(!art(k))delete panier[k];
  renderCaisse();if(vue==='produits')renderProduits();
 }
@@ -526,7 +542,7 @@ async function synchro(){
  if(!vs.length&&!ms.length&&!supprQ.length&&!prodAEnvoyer&&Date.now()-dernierTir<25000){etatSync();return}
  enSync=true;dernierTir=Date.now();
  try{
-  const corps={appareil,ventes:vs.map(v=>({id:v.id,jour:v.jour,heure:heure(v.t),caissier:v.caissier||'',mode:v.mode==='carte'?'Carte':'Espèces',total:v.total/100,recu:v.recu/100,rendu:v.rendu/100,detail:v.lignes.map(l=>l.q+' '+l.nom).join(', ')})),suppr:supprQ.slice(),modif:ms.map(v=>({id:v.id,mode:v.mode==='carte'?'Carte':'Espèces',recu:v.recu/100,rendu:v.rendu/100})),prodMaj};const envoiP=prodAEnvoyer;if(envoiP)corps.produits={liste:produits,maj:prodMaj};
+  const corps={appareil,ventes:vs.map(v=>({id:v.id,jour:v.jour,heure:heure(v.t),caissier:v.caissier||'',mode:v.mode==='carte'?'Carte':'Espèces',total:v.total/100,recu:v.recu/100,rendu:v.rendu/100,detail:v.lignes.map(l=>l.q+' '+l.nom).join(', ')})),suppr:supprQ.slice(),modif:ms.map(v=>({id:v.id,mode:v.mode==='carte'?'Carte':'Espèces',recu:v.recu/100,rendu:v.rendu/100})),prodMaj};const envoiP=prodAEnvoyer;if(envoiP)corps.produits={liste:produits,maj:prodMaj,cfg};
   const r=await fetch(urlSync,{method:'POST',body:JSON.stringify(corps)});
   const j=await r.json();
   if(j&&j.ok){const ok=new Set(j.ids||[]);for(const v of ventes){if(ok.has(v.id))v.gs=1;if(ok.has('m'+v.id))delete v.gsMod}supprQ=supprQ.filter(id=>!ok.has('x'+id));save('buvette.ventes',ventes);save('buvette.suppr',supprQ);if(envoiP&&j.prodOk!==undefined){prodAEnvoyer=false;save('buvette.prodEnvoi',false);if(!j.prodOk&&j.produits)prodMaj=0}appliqueProduits(j.produits)}

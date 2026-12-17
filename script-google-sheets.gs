@@ -82,12 +82,12 @@ function doPost(e) {
       prodOk = Number(d.produits.maj) > maj;
       if (prodOk) {
         maj = Number(d.produits.maj);
-        rg.getRange('B1:C1').setValues([[JSON.stringify(d.produits.liste), maj]]);
+        rg.getRange('B1:D1').setValues([[JSON.stringify(d.produits.liste), maj, JSON.stringify(d.produits.cfg || {})]]);
       }
     }
     const rep = { ok: true, ids: ok };
     if (prodOk !== undefined) rep.prodOk = prodOk;
-    if (maj > (Number(d.prodMaj) || 0)) rep.produits = { liste: JSON.parse(rg.getRange('B1').getValue() || '[]'), maj: maj };
+    if (maj > (Number(d.prodMaj) || 0)) rep.produits = { liste: JSON.parse(rg.getRange('B1').getValue() || '[]'), maj: maj, cfg: JSON.parse(rg.getRange('D1').getValue() || '{}') };
     return json_(rep);
   } catch (err) {
     return json_({ ok: false, erreur: String(err) });
