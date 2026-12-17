@@ -35,6 +35,7 @@ html.admin nav button.cle{background:var(--jau);color:#111;border-color:var(--ja
 #caisse.on{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
 #grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
 .prod{position:relative;min-height:150px;border-radius:14px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:14px;font-size:26px;line-height:1.15;font-weight:800;font-stretch:105%;transition:transform .08s}
+#grille .saut{grid-column:1/-1;height:0;margin-top:-12px}
 .prod:active{transform:scale(.96)}
 .prod small{font-size:18px;font-weight:600;opacity:.92}
 .prod img{position:absolute;right:10px;bottom:8px;height:62%;max-height:110px;border-radius:8px;pointer-events:none}.prod.img small{position:relative}
@@ -267,16 +268,21 @@ if(!load('buvette.v3',false)){migre();save('buvette.produits',produits);save('bu
 function migre4(){let ch=false;const V=a=>a.map(([nom,prix],j)=>({id:'v'+j,nom,prix}));
  const b=produits.find(p=>/^\s*bi[eè]re/i.test(p.nom));
  if(b&&b.vars&&b.vars.length===2&&b.vars.every(v=>/^\s*(33\s*cl|1\s*l)\s*$/i.test(v.nom))){b.vars=V([['Pils 33 cl',300],['Pils 1 L',800],['Artisanale 33 cl',400],['Artisanale 1 L',1000]]);ch=true}
- if(!produits.some(p=>/cruche/i.test(p.nom))){produits.push({id:'pcru',nom:'Cruche',prix:500,c:2},{id:'pcrur',nom:'Retour cruche',prix:-500,c:6,ret:true});ch=true}
- const id=f=>{const p=produits.find(f);return p&&!(p.vars&&p.vars.length)?p.id:null};
- const cup=id(p=>estCup(p.nom)&&!estRet(p)),rcup=id(p=>estCup(p.nom)&&estRet(p)),cru=id(p=>/cruche/i.test(p.nom)&&!estRet(p)),rcru=id(p=>/cruche/i.test(p.nom)&&estRet(p));
- for(const p of produits)if(p.extras&&p.extras.some(id=>estRet(produits.find(x=>x.id===id)))){p.extras=p.extras.filter(id=>!estRet(produits.find(x=>x.id===id)));ch=true}
- for(const p of produits){if(p.extras)continue;let x=null;
+ const auto=new Set(['pcru','pcrur']),cruAilleurs=produits.some(p=>!auto.has(p.id)&&(/cruche/i.test(p.nom)||(p.vars||[]).some(v=>/cruche/i.test(v.nom))));
+ const nettoye=new Set();
+ if(cruAilleurs&&produits.some(p=>auto.has(p.id))){produits=produits.filter(p=>!auto.has(p.id));for(const k of Object.keys(panier))if(auto.has(k.split('~')[0]))delete panier[k];ch=true}
+ else if(!cruAilleurs&&!produits.some(p=>auto.has(p.id))&&!load('buvette.cruche',false)){produits.push({id:'pcru',nom:'Cruche',prix:500,c:2},{id:'pcrur',nom:'Retour cruche',prix:-500,c:6,ret:true});ch=true}
+ save('buvette.cruche',true);
+ // consignes proposées : produits simples ou choix d'un produit (clé produit~choix), jamais les retours
+ const dep=re=>{for(const p of produits){if(estRet(p))continue;if(!(p.vars&&p.vars.length)){if(re.test(p.nom))return p.id}else{const v=p.vars.find(v=>re.test(v.nom)&&!estRetour(v.nom));if(v)return p.id+'~'+v.id}}return null};
+ const cup=dep(/\b(cup|gobelet|ecocup|écocup)/i),cru=dep(/cruche/i);
+ for(const p of produits)if(p.extras){const avant=p.extras.length;p.extras=p.extras.filter(k=>{const a=art(k);const pid=String(k).split('~')[0];return a&&a.prix>=0&&!estRet(produits.find(x=>x.id===pid))});if(p.extras.length!==avant){ch=true;if(!p.extras.length)nettoye.add(p.id)}}
+ for(const p of produits){if(p.extras&&!nettoye.has(p.id))continue;let x=null;
   if(p===b)x=[cup,cru];else if(/^\s*(soda|eau|boisson|jus|coca|limonade|vin|café|cafe)/i.test(p.nom))x=[cup];
-  if(x){p.extras=x.filter(Boolean);ch=true}}
+  if(x){const n=x.filter(Boolean);if(JSON.stringify(n)!==JSON.stringify(p.extras||null)){p.extras=n;ch=true}}}
  return ch}
 fixRetours();
-if(migre4())save('buvette.produits',produits);save('buvette.v4',true);
+
 const art=k=>{const [pid,vid]=String(k).split('~');const p=produits.find(x=>x.id===pid);if(!p)return null;if(!vid)return p.vars&&p.vars.length?null:{nom:p.nom,prix:estRet(p)?-Math.abs(p.prix):p.prix};const v=(p.vars||[]).find(x=>x.id===vid);return v?{nom:p.nom+' '+v.nom,prix:(estRet(p)||estRetour(v.nom))?-Math.abs(v.prix):v.prix}:null};
 const qteProd=id=>Object.entries(panier).reduce((s,[k,q])=>s+(k.split('~')[0]===id?q:0),0);
 let ventes=load('buvette.ventes',[]);
@@ -286,11 +292,13 @@ if(!appareil){appareil=Math.random().toString(36).slice(2,6).toUpperCase();try{l
 let caissiers=load('buvette.caissiers',[]),actuel=load('buvette.actuel','');
 let apresQui=null;
 let panier={},vue='caisse',jourVu=today(),db=null,mode='especes',recu=null,toastT;
+if(migre4())save('buvette.produits',produits);save('buvette.v4',true);
 
 const totalPanier=()=>Object.entries(panier).reduce((s,[k,q])=>{const a=art(k);return s+(a?a.prix*q:0)},0);
 
 function renderGrille(){
- $('#grille').innerHTML=produits.map(p=>`<button class="prod${CLAIR.includes(p.c)?' clair':''}${estCup(p.nom)?' img':''}" data-id="${esc(p.id)}" style="background:${COLS[p.c]||COLS[0]}">${esc(p.nom)}<small>${p.vars&&p.vars.length?(p.vars.length>2?'dès '+eur(Math.min(...p.vars.map(v=>v.prix))):p.vars.map(v=>esc(v.nom)).join(' / ')):eur(p.prix)}</small>${estCup(p.nom)?`<img src="${CUP}" alt="">`:''}${qteProd(p.id)?`<b>${qteProd(p.id)}</b>`:''}</button>`).join('');
+ const estDep=p=>estRet(p)||/consign|\b(cup|gobelet|ecocup|écocup)|cruche/i.test(p.nom);const ordre=[...produits.filter(p=>!estDep(p)),...produits.filter(p=>estDep(p)&&!estRet(p)),...produits.filter(p=>estDep(p)&&estRet(p))];let prem=true;
+ $('#grille').innerHTML=ordre.map(p=>{const d=estDep(p)&&prem;if(estDep(p))prem=false;return (d?'<i class="saut" aria-hidden="true"></i>':'')+`<button class="prod${CLAIR.includes(p.c)?' clair':''}${estCup(p.nom)?' img':''}" data-id="${esc(p.id)}" style="background:${COLS[p.c]||COLS[0]}">${esc(p.nom)}<small>${p.vars&&p.vars.length?(p.vars.length>2?'dès '+eur(Math.min(...p.vars.map(v=>v.prix))):p.vars.map(v=>esc(v.nom)).join(' / ')):eur(p.prix)}</small>${estCup(p.nom)?`<img src="${CUP}" alt="">`:''}${qteProd(p.id)?`<b>${qteProd(p.id)}</b>`:''}</button>`}).join('');
 }
 function renderTicket(){
  const ids=Object.keys(panier).filter(k=>art(k));
@@ -305,7 +313,7 @@ function ajoute(id,d){panier[id]=(panier[id]||0)+d;if(panier[id]<=0)delete panie
 
 $('#grille').addEventListener('click',e=>{const b=e.target.closest('.prod');if(!b)return;const p=produits.find(x=>x.id===b.dataset.id);if(aFenetre(p))ouvreVar(p);else ajoute(b.dataset.id,1)});
 let varP=null;
-const aFenetre=p=>p&&((p.vars&&p.vars.length)||(p.extras&&p.extras.some(id=>produits.some(x=>x.id===id))));
+const aFenetre=p=>p&&((p.vars&&p.vars.length)||(p.extras&&p.extras.some(k=>art(k))));
 function tuile(k,nom,c){const q=panier[k]||0,a=art(k);if(!a)return '';const ke=esc(k);return `<div class="vt${CLAIR.includes(c)?' clair':''}" style="background:${COLS[c]||COLS[0]}"><button class="prod" data-k="${ke}">${esc(nom)}<small>${eur(a.prix)}</small></button><div class="vq"><button data-m="${ke}" aria-label="Enlever un ${esc(nom)}"${q?'':' disabled style="opacity:.35"'}>−</button><b>${q}</b><button data-k="${ke}" aria-label="Ajouter un ${esc(nom)}">+</button></div></div>`}
 let varG=null;
 function groupes(p){const vs=p.vars||[];if(vs.length<4||!vs.every(v=>/\S\s+\S/.test(v.nom.trim())))return null;const g={};for(const v of vs){const [a,...b]=v.nom.trim().split(/\s+/);(g[a]=g[a]||[]).push({v,court:b.join(' ')})}const ks=Object.keys(g);return ks.length>=2&&ks.length<vs.length?g:null}
@@ -315,9 +323,9 @@ function renderVar(){const p=varP;if(!p)return;
  $('#varT').textContent=p.nom+(G&&varG?' '+varG:'')+(n?` · ${n} choisi${n>1?'s':''}`:'');
  $('#varRet').hidden=!(G&&varG);
  if(G&&!varG){$('#varL').innerHTML=Object.entries(G).map(([g,l])=>{const q=l.reduce((a,x)=>a+(panier[p.id+'~'+x.v.id]||0),0);return `<button class="prod grp${CLAIR.includes(p.c)?' clair':''}" data-g="${esc(g)}" style="background:${COLS[p.c]||COLS[0]}">${esc(g)}<small>${l.map(x=>esc(x.court)).join(' / ')}</small>${q?`<b>${q}</b>`:''}</button>`}).join('');return}
- const ex=(p.extras||[]).map(id=>produits.find(x=>x.id===id)).filter(x=>x&&!(x.vars&&x.vars.length)&&!estRet(x));
+ const ex=(p.extras||[]).map(k=>{const [pid,vid]=String(k).split('~');const x=produits.find(y=>y.id===pid);if(!x||estRet(x))return null;if(vid){const v=(x.vars||[]).find(w=>w.id===vid);return v&&!estRetour(v.nom)?{k,nom:v.nom,c:x.c}:null}return x.vars&&x.vars.length?null:{k:x.id,nom:x.nom,c:x.c}}).filter(Boolean);
  const lv=G?G[varG].map(x=>tuile(p.id+'~'+x.v.id,x.court,p.c)):pv?p.vars.map(v=>tuile(p.id+'~'+v.id,v.nom,p.c)):[tuile(p.id,p.nom,p.c)];
- $('#varL').innerHTML=lv.join('')+(ex.length?`<h3 class="vx">Consignes</h3>`+ex.map(x=>tuile(x.id,x.nom,x.c)).join(''):'');
+ $('#varL').innerHTML=lv.join('')+(ex.length?`<h3 class="vx">Consignes</h3>`+ex.map(x=>tuile(x.k,x.nom,x.c)).join(''):'');
 }
 function ouvreVar(p){varP=p;varG=null;if(!(p.vars&&p.vars.length))ajoute(p.id,1);renderVar();$('#mvar').classList.add('on')}
 $('#varRet').addEventListener('click',()=>{varG=null;renderVar()});
@@ -403,7 +411,7 @@ $('#copier').addEventListener('click',async()=>{
 
 /* Produits */
 function renderProduits(){
- $('#listeProd').innerHTML=produits.map((p,i)=>`<li data-i="${i}"><button class="pastille" data-coul aria-label="Changer la couleur" style="background:${COLS[p.c]||COLS[0]}"></button><input data-nom value="${esc(p.nom)}" aria-label="Nom du produit"><span class="prixs"><button data-signe aria-label="Article de retour : prix toujours négatif" title="Retour : toujours négatif"${estRet(p)?' class="neg"':''}>${estRet(p)?'−':'±'}</button><input data-prix inputmode="decimal" value="${(p.prix/100).toFixed(2).replace('.',',')}" aria-label="Prix en euros"></span><span class="ord"><button data-haut aria-label="Monter">↑</button><button data-bas aria-label="Descendre">↓</button><button data-sup class="del" style="min-height:44px">Retirer</button></span><div class="vars">${(p.vars||[]).length?'<p>Choix proposés quand on touche le produit (le prix du produit n\'est alors plus utilisé) :</p>':''}${(p.vars||[]).map((v,j)=>`<div><input data-vnom="${j}" value="${esc(v.nom)}" aria-label="Nom du choix"><input data-vprix="${j}" inputmode="decimal" value="${(v.prix/100).toFixed(2).replace('.',',')}" aria-label="Prix du choix"><button data-vsup="${j}" aria-label="Retirer ce choix">×</button></div>`).join('')}<button data-vadd style="justify-self:start;min-height:40px">+ Ajouter un choix (taille, garniture…)</button>${estRet(p)?'':`<div class="ext"><p>Proposer aussi dans sa fenêtre :</p>${produits.filter(x=>x!==p&&!estRet(x)&&!(x.vars&&x.vars.length)&&!(x.extras&&x.extras.length)).map(x=>`<button data-ext="${esc(x.id)}" aria-pressed="${(p.extras||[]).includes(x.id)}">${esc(x.nom)}</button>`).join('')}</div>`}</div></li>`).join('');
+ $('#listeProd').innerHTML=produits.map((p,i)=>`<li data-i="${i}"><button class="pastille" data-coul aria-label="Changer la couleur" style="background:${COLS[p.c]||COLS[0]}"></button><input data-nom value="${esc(p.nom)}" aria-label="Nom du produit"><span class="prixs"><button data-signe aria-label="Article de retour : prix toujours négatif" title="Retour : toujours négatif"${estRet(p)?' class="neg"':''}>${estRet(p)?'−':'±'}</button><input data-prix inputmode="decimal" value="${(p.prix/100).toFixed(2).replace('.',',')}" aria-label="Prix en euros"></span><span class="ord"><button data-haut aria-label="Monter">↑</button><button data-bas aria-label="Descendre">↓</button><button data-sup class="del" style="min-height:44px">Retirer</button></span><div class="vars">${(p.vars||[]).length?'<p>Choix proposés quand on touche le produit (le prix du produit n\'est alors plus utilisé) :</p>':''}${(p.vars||[]).map((v,j)=>`<div><input data-vnom="${j}" value="${esc(v.nom)}" aria-label="Nom du choix"><input data-vprix="${j}" inputmode="decimal" value="${(v.prix/100).toFixed(2).replace('.',',')}" aria-label="Prix du choix"><button data-vsup="${j}" aria-label="Retirer ce choix">×</button></div>`).join('')}<button data-vadd style="justify-self:start;min-height:40px">+ Ajouter un choix (taille, garniture…)</button>${estRet(p)?'':`<div class="ext"><p>Proposer aussi dans sa fenêtre :</p>${produits.filter(x=>x!==p&&!estRet(x)&&!(x.extras&&x.extras.length)).flatMap(x=>x.vars&&x.vars.length?(/consign|cup|cruche|gobelet/i.test(x.nom)?x.vars.map(v=>[x.id+'~'+v.id,x.nom+' '+v.nom]):[]):[[x.id,x.nom]]).map(([k,n])=>`<button data-ext="${esc(k)}" aria-pressed="${(p.extras||[]).includes(k)}">${esc(n)}</button>`).join('')}</div>`}</div></li>`).join('');
 }
 function majProduits(redraw){save('buvette.produits',produits);if(admin){prodMaj=Date.now();prodAEnvoyer=true;save('buvette.prodMaj',prodMaj);save('buvette.prodEnvoi',true);clearTimeout(prodT);prodT=setTimeout(synchro,1500)}if(db)db.doc('reglages/produits').set({liste:produits,v3:true}).catch(()=>{});renderGrille();renderTicket();if(redraw)renderProduits()}
 $('#listeProd').addEventListener('change',e=>{
@@ -494,7 +502,7 @@ renderQui();
 function etatSync(msg){
  const n=ventes.filter(v=>!v.gs).length+supprQ.length;
  const t=msg||(!urlSync?'Centralisation Google Sheets non branchée (onglet Produits).':n?`Google Sheets : ${n} envoi${n>1?'s':''} en attente${navigator.onLine?'':' (pas de réseau)'}.`:'Google Sheets : tout est envoyé.');
- $('#etatSync').textContent=t+' (version 17)';$('#etatSync2').textContent=t+' (version 17)';
+ $('#etatSync').textContent=t+' (version 18)';$('#etatSync2').textContent=t+' (version 18)';
 }
 let prodMaj=load('buvette.prodMaj',0),prodAEnvoyer=load('buvette.prodEnvoi',false),prodT,dernierTir=0;
 function appliqueProduits(pr){
