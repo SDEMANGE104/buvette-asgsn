@@ -91,6 +91,11 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
 .del.sur{background:var(--red);color:#fff}
 .note{font-size:14px;color:var(--mut)}
 #listeProd{list-style:none;padding:0;margin:16px 0}
+#listeProd .vars{grid-column:1/-1;margin:0 0 4px 52px;padding:8px 10px;background:var(--soft);border-radius:10px;display:grid;gap:6px}
+#listeProd .vars div{display:grid;grid-template-columns:minmax(0,1fr) 100px 44px;gap:6px}
+#listeProd .vars p{margin:0;font-size:14px;color:var(--mut)}
+#varL{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+#varL .prod{min-height:110px}
 #listeProd li{display:grid;grid-template-columns:44px minmax(0,1fr) 110px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .pastille{width:44px;height:44px;border-radius:10px;padding:0;border:2px solid var(--line)}
 .ord{display:flex;gap:4px}.ord button{width:44px;padding:0}
@@ -195,6 +200,13 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
   <div class="row"><button id="quiFerme" type="button">Fermer</button></div>
  </div>
 </div>
+<div id="mvar" class="mod" role="dialog" aria-modal="true" aria-labelledby="varT">
+ <div class="boite">
+  <h2 id="varT" style="font-size:28px"></h2>
+  <div id="varL"></div>
+  <div class="row"><button id="varFerme">Retour</button></div>
+ </div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -213,6 +225,14 @@ const DEF=[['Bière',300,1],['Tarte flambée',800,0],['Soda',200,3],['Eau',150,5
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let produits=load('buvette.produits',null)||DEF.map((p,i)=>({id:'p'+i,nom:p[0],prix:p[1],c:p[2]}));
+const DEFV={'Bière':[['33 cl',300],['1 L',800]],'Tarte flambée':[['Normale',800],['Gratinée',900],['Munster',950],['Veggie',850]]};
+function migre(){
+ for(const p of produits)if(DEFV[p.nom]&&!p.vars)p.vars=DEFV[p.nom].map(([nom,prix],j)=>({id:'v'+j,nom,prix}));
+ if(!produits.some(p=>/^sandwich/i.test(p.nom))){const i=produits.findIndex(p=>p.nom==='Tarte flambée');produits.splice(i<0?produits.length:i+1,0,{id:'psand',nom:'Sandwich',prix:400,c:4,vars:[['Saucisse',400],['Lard',400],['Merguez',400]].map(([nom,prix],j)=>({id:'v'+j,nom,prix}))})}
+}
+if(!load('buvette.v3',false)){migre();save('buvette.produits',produits);save('buvette.v3',true)}
+const art=k=>{const [pid,vid]=String(k).split('~');const p=produits.find(x=>x.id===pid);if(!p)return null;if(!vid)return p.vars&&p.vars.length?null:{nom:p.nom,prix:p.prix};const v=(p.vars||[]).find(x=>x.id===vid);return v?{nom:p.nom+' '+v.nom,prix:v.prix}:null};
+const qteProd=id=>Object.entries(panier).reduce((s,[k,q])=>s+(k.split('~')[0]===id?q:0),0);
 let ventes=load('buvette.ventes',[]);
 let urlSync=load('buvette.sync',''),supprQ=load('buvette.suppr',[]),enSync=false,appareil=load('buvette.appareil','');
 if(!appareil){appareil=Math.random().toString(36).slice(2,6).toUpperCase();try{localStorage.setItem('buvette.appareil',JSON.stringify(appareil))}catch{}}
@@ -220,14 +240,14 @@ let caissiers=load('buvette.caissiers',[]),actuel=load('buvette.actuel','');
 let apresQui=null;
 let panier={},vue='caisse',jourVu=today(),db=null,mode='especes',recu=null,toastT;
 
-const totalPanier=()=>Object.entries(panier).reduce((s,[id,q])=>{const p=produits.find(x=>x.id===id);return s+(p?p.prix*q:0)},0);
+const totalPanier=()=>Object.entries(panier).reduce((s,[k,q])=>{const a=art(k);return s+(a?a.prix*q:0)},0);
 
 function renderGrille(){
- $('#grille').innerHTML=produits.map(p=>`<button class="prod${CLAIR.includes(p.c)?' clair':''}${estCup(p.nom)?' img':''}" data-id="${esc(p.id)}" style="background:${COLS[p.c]||COLS[0]}">${esc(p.nom)}<small>${eur(p.prix)}</small>${estCup(p.nom)?`<img src="${CUP}" alt="">`:''}${panier[p.id]?`<b>${panier[p.id]}</b>`:''}</button>`).join('');
+ $('#grille').innerHTML=produits.map(p=>`<button class="prod${CLAIR.includes(p.c)?' clair':''}${estCup(p.nom)?' img':''}" data-id="${esc(p.id)}" style="background:${COLS[p.c]||COLS[0]}">${esc(p.nom)}<small>${p.vars&&p.vars.length?(p.vars.length>2?'dès '+eur(Math.min(...p.vars.map(v=>v.prix))):p.vars.map(v=>esc(v.nom)).join(' / ')):eur(p.prix)}</small>${estCup(p.nom)?`<img src="${CUP}" alt="">`:''}${qteProd(p.id)?`<b>${qteProd(p.id)}</b>`:''}</button>`).join('');
 }
 function renderTicket(){
- const ids=Object.keys(panier).filter(id=>produits.some(p=>p.id===id));
- $('#lignes').innerHTML=ids.length?ids.map(id=>{const p=produits.find(x=>x.id===id),q=panier[id];return `<li><span>${esc(p.nom)}</span><span class="q"><button data-moins="${esc(id)}" aria-label="Retirer un ${esc(p.nom)}">−</button><span>${q}</span><button data-plus="${esc(id)}" aria-label="Ajouter un ${esc(p.nom)}">+</button></span><span class="m">${eur(p.prix*q)}</span></li>`}).join(''):'<li class="vide" style="display:block">Touchez un produit pour l\'ajouter.</li>';
+ const ids=Object.keys(panier).filter(k=>art(k));
+ $('#lignes').innerHTML=ids.length?ids.map(id=>{const p=art(id),q=panier[id];return `<li><span>${esc(p.nom)}</span><span class="q"><button data-moins="${esc(id)}" aria-label="Retirer un ${esc(p.nom)}">−</button><span>${q}</span><button data-plus="${esc(id)}" aria-label="Ajouter un ${esc(p.nom)}">+</button></span><span class="m">${eur(p.prix*q)}</span></li>`}).join(''):'<li class="vide" style="display:block">Touchez un produit pour l\'ajouter.</li>';
  const t=totalPanier();
  $('#total').textContent=eur(t);
  $('#encaisser').disabled=!ids.length;
@@ -236,7 +256,15 @@ function renderCaisse(){renderGrille();renderTicket()}
 
 function ajoute(id,d){panier[id]=(panier[id]||0)+d;if(panier[id]<=0)delete panier[id];renderCaisse()}
 
-$('#grille').addEventListener('click',e=>{const b=e.target.closest('.prod');if(b)ajoute(b.dataset.id,1)});
+$('#grille').addEventListener('click',e=>{const b=e.target.closest('.prod');if(!b)return;const p=produits.find(x=>x.id===b.dataset.id);if(p&&p.vars&&p.vars.length)ouvreVar(p);else ajoute(b.dataset.id,1)});
+function ouvreVar(p){
+ $('#varT').textContent=p.nom;
+ $('#varL').innerHTML=p.vars.map(v=>`<button class="prod${CLAIR.includes(p.c)?' clair':''}" data-k="${esc(p.id+'~'+v.id)}" style="background:${COLS[p.c]||COLS[0]}">${esc(v.nom)}<small>${eur(v.prix)}</small>${panier[p.id+'~'+v.id]?`<b>${panier[p.id+'~'+v.id]}</b>`:''}</button>`).join('');
+ $('#mvar').classList.add('on');
+}
+$('#varL').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;ajoute(b.dataset.k,1);$('#mvar').classList.remove('on')});
+$('#varFerme').addEventListener('click',()=>$('#mvar').classList.remove('on'));
+$('#mvar').addEventListener('click',e=>{if(e.target.id==='mvar')$('#mvar').classList.remove('on')});
 $('#lignes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.plus)ajoute(b.dataset.plus,1);if(b.dataset.moins)ajoute(b.dataset.moins,-1)});
 $('#vider').addEventListener('click',()=>{panier={};renderCaisse()});
 
@@ -261,7 +289,7 @@ function fermePay(){$('#modal').classList.remove('on')}
 $('#encaisser').addEventListener('click',ouvrePay);
 $('#retour').addEventListener('click',fermePay);
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')fermePay()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){fermePay();fermeQui()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){fermePay();fermeQui();$('#mvar').classList.remove('on')}});
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){mode=b.dataset.m;renderPay()}});
 $('#billets').addEventListener('click',e=>{const b=e.target.closest('button');if(b){recu=+b.dataset.v;$('#recu').value='';renderPay()}});
 $('#recu').addEventListener('input',e=>{recu=e.target.value.trim()?cents(e.target.value):null;renderPay()});
@@ -269,7 +297,7 @@ $('#valider').addEventListener('click',()=>{
  const t=totalPanier();
  const r=mode==='especes'?(recu==null?t:recu):t;
  if(r<t)return;
- const lignes=Object.entries(panier).map(([id,q])=>{const p=produits.find(x=>x.id===id);return p&&{nom:p.nom,prix:p.prix,q}}).filter(Boolean);
+ const lignes=Object.entries(panier).map(([k,q])=>{const a=art(k);return a&&{nom:a.nom,prix:a.prix,q}}).filter(Boolean);
  const now=new Date();
  const v={id:now.getTime().toString(36)+Math.random().toString(36).slice(2,6),t:now.getTime(),jour:jourDe(now),lignes,total:t,mode,recu:r,rendu:r-t,caissier:actuel};
  ventes.push(v);save('buvette.ventes',ventes);pushVente(v);synchro();
@@ -316,23 +344,27 @@ $('#copier').addEventListener('click',async()=>{
 
 /* Produits */
 function renderProduits(){
- $('#listeProd').innerHTML=produits.map((p,i)=>`<li data-i="${i}"><button class="pastille" data-coul aria-label="Changer la couleur" style="background:${COLS[p.c]||COLS[0]}"></button><input data-nom value="${esc(p.nom)}" aria-label="Nom du produit"><input data-prix inputmode="decimal" value="${(p.prix/100).toFixed(2).replace('.',',')}" aria-label="Prix en euros"><span class="ord"><button data-haut aria-label="Monter">↑</button><button data-bas aria-label="Descendre">↓</button><button data-sup class="del" style="min-height:44px">Retirer</button></span></li>`).join('');
+ $('#listeProd').innerHTML=produits.map((p,i)=>`<li data-i="${i}"><button class="pastille" data-coul aria-label="Changer la couleur" style="background:${COLS[p.c]||COLS[0]}"></button><input data-nom value="${esc(p.nom)}" aria-label="Nom du produit"><input data-prix inputmode="decimal" value="${(p.prix/100).toFixed(2).replace('.',',')}" aria-label="Prix en euros"><span class="ord"><button data-haut aria-label="Monter">↑</button><button data-bas aria-label="Descendre">↓</button><button data-sup class="del" style="min-height:44px">Retirer</button></span><div class="vars">${(p.vars||[]).length?'<p>Choix proposés quand on touche le produit (le prix du produit n\'est alors plus utilisé) :</p>':''}${(p.vars||[]).map((v,j)=>`<div><input data-vnom="${j}" value="${esc(v.nom)}" aria-label="Nom du choix"><input data-vprix="${j}" inputmode="decimal" value="${(v.prix/100).toFixed(2).replace('.',',')}" aria-label="Prix du choix"><button data-vsup="${j}" aria-label="Retirer ce choix">×</button></div>`).join('')}<button data-vadd style="justify-self:start;min-height:40px">+ Ajouter un choix (taille, garniture…)</button></div></li>`).join('');
 }
-function majProduits(redraw){save('buvette.produits',produits);if(db)db.doc('reglages/produits').set({liste:produits}).catch(()=>{});renderGrille();renderTicket();if(redraw)renderProduits()}
+function majProduits(redraw){save('buvette.produits',produits);if(db)db.doc('reglages/produits').set({liste:produits,v3:true}).catch(()=>{});renderGrille();renderTicket();if(redraw)renderProduits()}
 $('#listeProd').addEventListener('change',e=>{
  const li=e.target.closest('li');if(!li)return;const p=produits[+li.dataset.i];
  if(e.target.matches('[data-nom]'))p.nom=e.target.value.trim()||p.nom;
+ if(e.target.dataset.vnom!=null){const v=p.vars[+e.target.dataset.vnom];v.nom=e.target.value.trim()||v.nom}
+ if(e.target.dataset.vprix!=null){const v=p.vars[+e.target.dataset.vprix];const c=cents(e.target.value);if(c!=null)v.prix=c;e.target.value=(v.prix/100).toFixed(2).replace('.',',')}
  if(e.target.matches('[data-prix]')){const c=cents(e.target.value);if(c!=null)p.prix=e.target.value.trim().startsWith('-')?-c:c;e.target.value=(p.prix/100).toFixed(2).replace('.',',')}
  majProduits(false);
 });
 $('#listeProd').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const i=+b.closest('li').dataset.i;
- if(b.hasAttribute('data-coul')){produits[i].c=(produits[i].c+1)%COLS.length}
+ if(b.hasAttribute('data-vadd')){const p=produits[i];p.vars=p.vars||[];p.vars.push({id:'v'+Date.now().toString(36),nom:'Nouveau choix',prix:p.prix>0?p.prix:100})}
+ else if(b.dataset.vsup!=null){const p=produits[i];const v=p.vars.splice(+b.dataset.vsup,1)[0];if(v)delete panier[p.id+'~'+v.id];if(!p.vars.length)delete p.vars}
+ else if(b.hasAttribute('data-coul')){produits[i].c=(produits[i].c+1)%COLS.length}
  else if(b.hasAttribute('data-haut')&&i>0){[produits[i-1],produits[i]]=[produits[i],produits[i-1]]}
  else if(b.hasAttribute('data-bas')&&i<produits.length-1){[produits[i+1],produits[i]]=[produits[i],produits[i+1]]}
  else if(b.hasAttribute('data-sup')){
   if(!b.classList.contains('sur')){b.classList.add('sur');b.textContent='Sûr ?';return}
-  delete panier[produits[i].id];produits.splice(i,1)}
+  for(const k of Object.keys(panier))if(k.split('~')[0]===produits[i].id)delete panier[k];produits.splice(i,1)}
  else return;
  majProduits(true);
 });
@@ -359,7 +391,7 @@ async function syncJour(j){
   const u=await window.claude?.use?.('db');if(!u)return;db=u;
   $('#etat').textContent='Ventes enregistrées sur cet appareil et en ligne.';
   const s=await db.doc('reglages/produits').get();
-  if(s.exists&&Array.isArray(s.data().liste)&&s.data().liste.length){produits=JSON.parse(JSON.stringify(s.data().liste));save('buvette.produits',produits);renderCaisse();if(vue==='produits')renderProduits()}
+  if(s.exists&&Array.isArray(s.data().liste)&&s.data().liste.length){produits=JSON.parse(JSON.stringify(s.data().liste));if(!s.data().v3){migre();db.doc('reglages/produits').set({liste:produits,v3:true}).catch(()=>{})}save('buvette.produits',produits);renderCaisse();if(vue==='produits')renderProduits()}
   const sc=await db.doc('reglages/caissiers').get();if(sc.exists&&Array.isArray(sc.data().liste)){for(const n of sc.data().liste)if(!caissiers.includes(n))caissiers.push(n);save('buvette.caissiers',caissiers);renderQui()}
   for(const v of ventes.filter(v=>!v.ok))await pushVente(v);
   await syncJour(jourVu);
