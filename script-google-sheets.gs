@@ -33,6 +33,18 @@ function creerRecap_(ss) {
   r.getRange('I4').setFormula("=QUERY(Ventes!A:K,\"select B, sum(G), count(A) where A is not null and (K is null or K <> 'Supprimée') group by B label B 'Jour', sum(G) 'Total', count(A) 'Ventes'\",1)");
 }
 
+// Liste des produits partagée entre les téléphones (feuille « Réglages », masquée).
+function reglages_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('Réglages');
+  if (!sh) {
+    sh = ss.insertSheet('Réglages');
+    sh.getRange('A1:C1').setValues([['produits', '', 0]]);
+    sh.hideSheet();
+  }
+  return sh;
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -57,7 +69,20 @@ function doPost(e) {
       if (i >= 0) sh.getRange(i + 2, 11).setValue('Supprimée');
       ok.push('x' + id);
     }
-    return json_({ ok: true, ids: ok });
+    const rg = reglages_();
+    let maj = Number(rg.getRange('C1').getValue()) || 0;
+    let prodOk;
+    if (d.produits && Array.isArray(d.produits.liste)) {
+      prodOk = Number(d.produits.maj) > maj;
+      if (prodOk) {
+        maj = Number(d.produits.maj);
+        rg.getRange('B1:C1').setValues([[JSON.stringify(d.produits.liste), maj]]);
+      }
+    }
+    const rep = { ok: true, ids: ok };
+    if (prodOk !== undefined) rep.prodOk = prodOk;
+    if (maj > (Number(d.prodMaj) || 0)) rep.produits = { liste: JSON.parse(rg.getRange('B1').getValue() || '[]'), maj: maj };
+    return json_(rep);
   } catch (err) {
     return json_({ ok: false, erreur: String(err) });
   } finally {
