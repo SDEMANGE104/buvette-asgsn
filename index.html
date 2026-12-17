@@ -466,7 +466,7 @@ renderQui();
 function etatSync(msg){
  const n=ventes.filter(v=>!v.gs).length+supprQ.length;
  const t=msg||(!urlSync?'Centralisation Google Sheets non branchée (onglet Produits).':n?`Google Sheets : ${n} envoi${n>1?'s':''} en attente${navigator.onLine?'':' (pas de réseau)'}.`:'Google Sheets : tout est envoyé.');
- $('#etatSync').textContent=t+' (version 13)';$('#etatSync2').textContent=t+' (version 13)';
+ $('#etatSync').textContent=t+' (version 14)';$('#etatSync2').textContent=t+' (version 14)';
 }
 let prodMaj=load('buvette.prodMaj',0),prodAEnvoyer=load('buvette.prodEnvoi',false),prodT,dernierTir=0;
 function appliqueProduits(pr){
@@ -476,8 +476,10 @@ function appliqueProduits(pr){
  for(const k of Object.keys(panier))if(!art(k))delete panier[k];
  renderCaisse();if(vue==='produits')renderProduits();
 }
+let encore=false;
 async function synchro(){
- if(!urlSync||enSync){etatSync();return}
+ if(enSync){encore=true;return}
+ if(!urlSync){etatSync();return}
  const vs=ventes.filter(v=>!v.gs).slice(0,100);
  if(!vs.length&&!supprQ.length&&!prodAEnvoyer&&Date.now()-dernierTir<25000){etatSync();return}
  enSync=true;dernierTir=Date.now();
@@ -486,9 +488,9 @@ async function synchro(){
   const r=await fetch(urlSync,{method:'POST',body:JSON.stringify(corps)});
   const j=await r.json();
   if(j&&j.ok){const ok=new Set(j.ids||[]);for(const v of ventes)if(ok.has(v.id))v.gs=1;supprQ=supprQ.filter(id=>!ok.has('x'+id));save('buvette.ventes',ventes);save('buvette.suppr',supprQ);if(envoiP&&j.prodOk!==undefined){prodAEnvoyer=false;save('buvette.prodEnvoi',false);if(!j.prodOk&&j.produits)prodMaj=0}appliqueProduits(j.produits)}
-  enSync=false;etatSync();
+  enSync=false;etatSync();if(encore){encore=false;synchro();return}
   if(ventes.some(v=>!v.gs)&&j&&j.ok&&vs.length===100)synchro();
- }catch(e){enSync=false;etatSync()}
+  }catch(e){enSync=false;etatSync();if(encore){encore=false;setTimeout(synchro,3000)}}
 }
 $('#urlSync').value=urlSync;
 $('#testSync').addEventListener('click',async()=>{

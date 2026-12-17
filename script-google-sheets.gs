@@ -20,6 +20,7 @@ function feuilleVentes_() {
   return sh;
 }
 
+// Si les formules du Récap affichent #ERROR! (feuille en français), les retaper avec des ; à la place des , entre arguments.
 function creerRecap_(ss) {
   if (ss.getSheetByName('Récap')) return;
   const r = ss.insertSheet('Récap', 1);
