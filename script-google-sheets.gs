@@ -70,6 +70,11 @@ function doPost(e) {
       if (i >= 0) sh.getRange(i + 2, 11).setValue('Supprimée');
       ok.push('x' + id);
     }
+    for (const m of d.modif || []) {
+      const i = ids.indexOf(String(m.id));
+      if (i >= 0) sh.getRange(i + 2, 6, 1, 4).setValues([[m.mode, sh.getRange(i + 2, 7).getValue(), m.recu, m.rendu]]);
+      ok.push('m' + m.id);
+    }
     const rg = reglages_();
     let maj = Number(rg.getRange('C1').getValue()) || 0;
     let prodOk;

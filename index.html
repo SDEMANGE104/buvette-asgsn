@@ -36,6 +36,7 @@ html.admin nav button.cle{background:var(--jau);color:#111;border-color:var(--ja
 #grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
 .prod{position:relative;min-height:150px;border-radius:14px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:14px;font-size:26px;line-height:1.15;font-weight:800;font-stretch:105%;transition:transform .08s}
 #grille .saut{grid-column:1/-1;height:0;margin-top:-12px}
+#ventes button.mode{min-height:40px;padding:0 10px;font-size:15px;white-space:nowrap}
 .prod:active{transform:scale(.96)}
 .prod small{font-size:18px;font-weight:600;opacity:.92}
 .prod img{position:absolute;right:10px;bottom:8px;height:62%;max-height:110px;border-radius:8px;pointer-events:none}.prod.img small{position:relative}
@@ -395,11 +396,13 @@ function renderRecap(){
  $('#parProd').innerHTML=s.parP.length?s.parP.map(([n,x])=>`<li><span>${esc(n)} <span class="note">× ${x.q}</span></span><strong>${eur(x.m)}</strong><i style="width:${Math.abs(x.m)/max*100}%"></i></li>`).join(''):'<li class="note">Aucune vente ce jour-là.</li>';
  const maxC=Math.max(1,...s.parC.map(([,x])=>x.esp+x.cb));
  $('#parCaissier').innerHTML=s.parC.length?s.parC.map(([n,x])=>`<li><span>${esc(n)} <span class="note">${x.n} vente${x.n>1?'s':''} · espèces ${eur(x.esp)} · carte ${eur(x.cb)}</span></span><strong>${eur(x.esp+x.cb)}</strong><i style="width:${Math.max(0,(x.esp+x.cb)/maxC*100)}%"></i></li>`).join(''):'<li class="note">Aucune vente ce jour-là.</li>';
- $('#ventes').innerHTML=s.vs.slice().reverse().map(v=>`<tr><td>${heure(v.t)}</td><td>${v.lignes.map(l=>esc(l.q+' '+l.nom)).join(', ')}</td><td>${v.mode==='carte'?'Carte':'Espèces'}</td><td>${esc(v.caissier||'')}</td><td class="n">${eur(v.total)}</td><td class="adm"><button class="del" data-del="${esc(v.id)}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="6" class="note">Aucune vente.</td></tr>';
+ $('#ventes').innerHTML=s.vs.slice().reverse().map(v=>`<tr><td>${heure(v.t)}</td><td>${v.lignes.map(l=>esc(l.q+' '+l.nom)).join(', ')}</td><td>${admin?`<button class="mode" data-mode="${esc(v.id)}" title="Changer le mode de règlement">${v.mode==='carte'?'💳 Carte':'💶 Espèces'} ⇄</button>`:(v.mode==='carte'?'Carte':'Espèces')}</td><td>${esc(v.caissier||'')}</td><td class="n">${eur(v.total)}</td><td class="adm"><button class="del" data-del="${esc(v.id)}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="6" class="note">Aucune vente.</td></tr>';
 }
 $('#jour').addEventListener('change',e=>{if(e.target.value){jourVu=e.target.value;renderRecap();syncJour(jourVu)}});
 $('#fond').addEventListener('change',e=>{save('buvette.fond.'+jourVu,e.target.value.trim());renderRecap()});
 $('#ventes').addEventListener('click',e=>{
+ const m=e.target.closest('[data-mode]');
+ if(m&&admin){const v=ventes.find(x=>x.id===m.dataset.mode);if(!v)return;v.mode=v.mode==='carte'?'especes':'carte';v.recu=v.total;v.rendu=0;if(v.gs)v.gsMod=1;save('buvette.ventes',ventes);renderRecap();synchro();if(db){const {ok,gs,gsMod,...d}=v;db.doc('ventes/'+v.id).set(d).catch(()=>{})}toast('Règlement modifié',v.mode==='carte'?'Carte':'Espèces');return}
  const b=e.target.closest('[data-del]');if(!b||!admin)return;
  if(!b.classList.contains('sur')){b.classList.add('sur');b.textContent='Confirmer ?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sur');b.textContent='Supprimer'}},3000);return}
  const id=b.dataset.del;const vv=ventes.find(v=>v.id===id);if(vv&&vv.gs){supprQ.push(id);save('buvette.suppr',supprQ)}ventes=ventes.filter(v=>v.id!==id);save('buvette.ventes',ventes);renderRecap();synchro();
@@ -457,7 +460,7 @@ $('#pousseProd').addEventListener('click',()=>{prodMaj=Date.now();prodAEnvoyer=t
 $('#verrou').addEventListener('click',()=>{setAdmin(false);toast('Accès verrouillé','Mode bénévole')});
 
 /* Sauvegarde en ligne (si disponible) */
-async function pushVente(v){if(!db)return;try{const {ok,gs,...d}=v;await db.doc('ventes/'+v.id).set(d);v.ok=true;save('buvette.ventes',ventes)}catch(e){}}
+async function pushVente(v){if(!db)return;try{const {ok,gs,gsMod,...d}=v;await db.doc('ventes/'+v.id).set(d);v.ok=true;save('buvette.ventes',ventes)}catch(e){}}
 async function syncJour(j){
  if(!db)return;
  try{
@@ -502,9 +505,9 @@ renderQui();
 
 /* Google Sheets */
 function etatSync(msg){
- const n=ventes.filter(v=>!v.gs).length+supprQ.length;
+ const n=ventes.filter(v=>!v.gs||v.gsMod).length+supprQ.length;
  const t=msg||(!urlSync?'Centralisation Google Sheets non branchée (onglet Produits).':n?`Google Sheets : ${n} envoi${n>1?'s':''} en attente${navigator.onLine?'':' (pas de réseau)'}.`:'Google Sheets : tout est envoyé.');
- $('#etatSync').textContent=t+' (version 19)';$('#etatSync2').textContent=t+' (version 19)';
+ $('#etatSync').textContent=t+' (version 20)';$('#etatSync2').textContent=t+' (version 20)';
 }
 let prodMaj=load('buvette.prodMaj',0),prodAEnvoyer=load('buvette.prodEnvoi',false),prodT,dernierTir=0;
 function appliqueProduits(pr){
@@ -519,13 +522,14 @@ async function synchro(){
  if(enSync){encore=true;return}
  if(!urlSync){etatSync();return}
  const vs=ventes.filter(v=>!v.gs).slice(0,100);
- if(!vs.length&&!supprQ.length&&!prodAEnvoyer&&Date.now()-dernierTir<25000){etatSync();return}
+ const ms=ventes.filter(v=>v.gs&&v.gsMod).slice(0,100);
+ if(!vs.length&&!ms.length&&!supprQ.length&&!prodAEnvoyer&&Date.now()-dernierTir<25000){etatSync();return}
  enSync=true;dernierTir=Date.now();
  try{
-  const corps={appareil,ventes:vs.map(v=>({id:v.id,jour:v.jour,heure:heure(v.t),caissier:v.caissier||'',mode:v.mode==='carte'?'Carte':'Espèces',total:v.total/100,recu:v.recu/100,rendu:v.rendu/100,detail:v.lignes.map(l=>l.q+' '+l.nom).join(', ')})),suppr:supprQ.slice(),prodMaj};const envoiP=prodAEnvoyer;if(envoiP)corps.produits={liste:produits,maj:prodMaj};
+  const corps={appareil,ventes:vs.map(v=>({id:v.id,jour:v.jour,heure:heure(v.t),caissier:v.caissier||'',mode:v.mode==='carte'?'Carte':'Espèces',total:v.total/100,recu:v.recu/100,rendu:v.rendu/100,detail:v.lignes.map(l=>l.q+' '+l.nom).join(', ')})),suppr:supprQ.slice(),modif:ms.map(v=>({id:v.id,mode:v.mode==='carte'?'Carte':'Espèces',recu:v.recu/100,rendu:v.rendu/100})),prodMaj};const envoiP=prodAEnvoyer;if(envoiP)corps.produits={liste:produits,maj:prodMaj};
   const r=await fetch(urlSync,{method:'POST',body:JSON.stringify(corps)});
   const j=await r.json();
-  if(j&&j.ok){const ok=new Set(j.ids||[]);for(const v of ventes)if(ok.has(v.id))v.gs=1;supprQ=supprQ.filter(id=>!ok.has('x'+id));save('buvette.ventes',ventes);save('buvette.suppr',supprQ);if(envoiP&&j.prodOk!==undefined){prodAEnvoyer=false;save('buvette.prodEnvoi',false);if(!j.prodOk&&j.produits)prodMaj=0}appliqueProduits(j.produits)}
+  if(j&&j.ok){const ok=new Set(j.ids||[]);for(const v of ventes){if(ok.has(v.id))v.gs=1;if(ok.has('m'+v.id))delete v.gsMod}supprQ=supprQ.filter(id=>!ok.has('x'+id));save('buvette.ventes',ventes);save('buvette.suppr',supprQ);if(envoiP&&j.prodOk!==undefined){prodAEnvoyer=false;save('buvette.prodEnvoi',false);if(!j.prodOk&&j.produits)prodMaj=0}appliqueProduits(j.produits)}
   enSync=false;etatSync();if(encore){encore=false;synchro();return}
   if(ventes.some(v=>!v.gs)&&j&&j.ok&&vs.length===100)synchro();
   }catch(e){enSync=false;etatSync();if(encore){encore=false;setTimeout(synchro,3000)}}
