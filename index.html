@@ -161,7 +161,7 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
   <p id="etatSync" class="note" style="margin:8px 0 0"></p>
   <div class="chiffres" id="chiffres"></div>
   <div class="cols">
-   <div><h3>Par caissier</h3><ul class="barres" id="parCaissier" style="margin-bottom:24px"></ul><h3>Par produit</h3><ul class="barres" id="parProd"></ul></div>
+   <div><div class="adm"><h3>Par caissier</h3><ul class="barres" id="parCaissier" style="margin-bottom:24px"></ul></div><h3>Par produit</h3><ul class="barres" id="parProd"></ul></div>
    <div><h3>Toutes les ventes</h3>
     <table class="stack"><thead><tr><th>Heure</th><th>Détail</th><th>Paiement</th><th>Caissier</th><th>Montant</th><th class="adm"></th></tr></thead><tbody id="ventes"></tbody></table>
    </div>
@@ -342,7 +342,7 @@ function toast(a,b){const el=$('#toast');el.innerHTML=`${esc(a)}<small>${esc(b)}
 const heure=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 function ventesDu(j){return ventes.filter(v=>v.jour===j).sort((a,b)=>a.t-b.t)}
 function stats(j){
- const vs=ventesDu(j),parP={};
+ const vs=ventesDu(j).filter(v=>admin||(actuel&&v.caissier===actuel)),parP={};
  let esp=0,cb=0;const parC={};
  for(const v of vs){if(v.mode==='carte')cb+=v.total;else esp+=v.total;const c=v.caissier||'Non renseigné';parC[c]=parC[c]||{n:0,esp:0,cb:0};parC[c].n++;parC[c][v.mode==='carte'?'cb':'esp']+=v.total;for(const l of v.lignes){const k=l.nom;parP[k]=parP[k]||{q:0,m:0};parP[k].q+=l.q;parP[k].m+=l.prix*l.q}}
  const fond=cents(load('buvette.fond.'+j,''))||0;
@@ -351,7 +351,7 @@ function stats(j){
 function renderRecap(){
  const s=stats(jourVu);
  $('#jour').value=jourVu;
- $('#recapTitre').textContent=jourVu===today()?'Récap du jour':'Récap du '+new Date(jourVu+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+ $('#recapTitre').textContent=(jourVu===today()?'Récap du jour':'Récap du '+new Date(jourVu+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+(admin?'':(actuel?' · '+actuel:' · choisissez votre prénom'));
  if(document.activeElement!==$('#fond'))$('#fond').value=load('buvette.fond.'+jourVu,'');
  $('#chiffres').innerHTML=[['Total encaissé',eur(s.tot),'r'],['Nombre de ventes',s.vs.length],['Espèces',eur(s.esp)],['Carte',eur(s.cb)],['Espèces attendues en caisse',eur(s.fond+s.esp)]].map(([a,b,c])=>`<div class="${c||''}"><span>${a}</span><strong>${b}</strong></div>`).join('');
  const max=Math.max(1,...s.parP.map(([,x])=>Math.abs(x.m)));
@@ -450,7 +450,7 @@ function renderQui(){
 function majCaissiers(){save('buvette.caissiers',caissiers);save('buvette.actuel',actuel);if(db)db.doc('reglages/caissiers').set({liste:caissiers}).catch(()=>{});renderQui()}
 function ouvreQui(){renderQui();$('#mqui').classList.add('on')}
 function fermeQui(){$('#mqui').classList.remove('on');apresQui=null}
-function choisi(){const f=apresQui;$('#mqui').classList.remove('on');apresQui=null;toast('Bonjour '+actuel,'Les ventes sont notées à votre nom');if(f)f()}
+function choisi(){if(vue==='recap')renderRecap();const f=apresQui;$('#mqui').classList.remove('on');apresQui=null;toast('Bonjour '+actuel,'Les ventes sont notées à votre nom');if(f)f()}
 $('#qui').addEventListener('click',ouvreQui);
 $('#quiFerme').addEventListener('click',fermeQui);
 $('#mqui').addEventListener('click',e=>{if(e.target.id==='mqui')fermeQui()});
@@ -466,7 +466,7 @@ renderQui();
 function etatSync(msg){
  const n=ventes.filter(v=>!v.gs).length+supprQ.length;
  const t=msg||(!urlSync?'Centralisation Google Sheets non branchée (onglet Produits).':n?`Google Sheets : ${n} envoi${n>1?'s':''} en attente${navigator.onLine?'':' (pas de réseau)'}.`:'Google Sheets : tout est envoyé.');
- $('#etatSync').textContent=t+' (version 14)';$('#etatSync2').textContent=t+' (version 14)';
+ $('#etatSync').textContent=t+' (version 15)';$('#etatSync2').textContent=t+' (version 15)';
 }
 let prodMaj=load('buvette.prodMaj',0),prodAEnvoyer=load('buvette.prodEnvoi',false),prodT,dernierTir=0;
 function appliqueProduits(pr){
