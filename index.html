@@ -576,7 +576,7 @@ renderQui();
 function etatSync(msg){
  const n=ventes.filter(v=>!v.gs||v.gsMod).length+supprQ.length;
  const t=msg||(!urlSync?'Centralisation Google Sheets non branchée (onglet Produits).':n?`Google Sheets : ${n} envoi${n>1?'s':''} en attente${navigator.onLine?'':' (pas de réseau)'}.`:'Google Sheets : tout est envoyé.');
- $('#etatSync').textContent=t+' (version 29)';$('#etatSync2').textContent=t+' (version 29)';
+ $('#etatSync').textContent=t+' (version 30)';$('#etatSync2').textContent=t+' (version 30)';
 }
 let prodMaj=load('buvette.prodMaj',0),prodAEnvoyer=load('buvette.prodEnvoi',false),prodT,dernierTir=0;
 function lienSumup(t){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -665,7 +665,7 @@ function affiches(){
  const pay=`<div class="apay"><span>${ESPI}Espèces</span><span><img src="${SC}" alt="">Carte sans contact</span></div>`;
  const qr=($('#qrSvg')||{}).outerHTML||'';
  const plus='<span class="aplus">+</span>';
- $('#affiches').innerHTML=`<div class="apage">${tete}<div class="acols"><div>${sec('Boissons',B)}</div><div>${sec('À manger',M)}${sec('Consignes',D)}${D.length?'<p class="anote">La consigne vous est rendue au retour du gobelet ou de la cruche.</p>':''}</div></div><footer class="af">${pay}<div class="aqr">${qr}<span>Commandez<br>avec le<br>QR code</span></div></footer></div>
+ $('#affiches').innerHTML=`<div class="apage">${tete}<div class="acols"><div>${sec('Boissons',B)}${sec('Consignes',D)}${D.length?'<p class="anote">La consigne vous est rendue au retour du gobelet ou de la cruche.</p>':''}</div><div>${sec('À manger',M)}</div></div><footer class="af">${pay}<div class="aqr">${qr}<span>Commandez<br>avec le<br>QR code</span></div></footer></div>
  <div class="apage">${tete}<div class="aacc">Gagnez du temps,<br>commandez sans attendre !</div><div class="abig">${qr}<p>Scannez avec l'appareil photo de votre téléphone</p></div>
  <ol class="aet"><li><b>1</b>${plus}<span><strong>Je choisis</strong> avec le bouton vert</span></li><li><b>2</b><svg viewBox="0 0 24 24" class="aic" aria-hidden="true"><path fill="#111" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm3 3h2v2h-2zm2-3h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zM6 6h2v2H6zm10 0h2v2h-2zM6 16h2v2H6z"/></svg><span><strong>Je génère</strong> mon QR code</span></li><li><b>3</b><svg viewBox="0 0 24 24" class="aic" aria-hidden="true"><rect x="6" y="1.5" width="12" height="21" rx="2.5" fill="#111"/><rect x="7.6" y="4" width="8.8" height="14.5" fill="#fff"/><path fill="#111" d="M9 6h2.5v2.5H9zm3.5 0H15v2.5h-2.5zM9 9.5h2.5V12H9zm3.5 1h1.2v1.2h-1.2z"/><circle cx="12" cy="20.3" r="1" fill="#fff"/></svg><span><strong>Je le montre</strong> au comptoir</span></li><li><b>4</b><svg viewBox="0 0 24 24" class="aic" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#1f9a46"/><text x="12" y="16.6" font-size="13" font-weight="800" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif">€</text></svg><span><strong>Je paie</strong> au comptoir</span></li></ol>${pay}</div>`;
  document.body.classList.add('paff');setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('paff'),800)},300);
