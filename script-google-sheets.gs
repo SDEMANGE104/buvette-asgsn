@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */
 // Caisse buvette ASGSN · Fa Sol'Ac — réception des ventes dans Google Sheets
 // À coller dans la feuille : Extensions > Apps Script, puis Déployer > Nouveau déploiement > Application Web
 // (Exécuter en tant que : moi ; Qui a accès : tout le monde).
