@@ -576,7 +576,7 @@ renderQui();
 function etatSync(msg){
  const n=ventes.filter(v=>!v.gs||v.gsMod).length+supprQ.length;
  const t=msg||(!urlSync?'Centralisation Google Sheets non branchée (onglet Produits).':n?`Google Sheets : ${n} envoi${n>1?'s':''} en attente${navigator.onLine?'':' (pas de réseau)'}.`:'Google Sheets : tout est envoyé.');
- $('#etatSync').textContent=t+' (version 30)';$('#etatSync2').textContent=t+' (version 30)';
+ $('#etatSync').textContent=t+' (version 31)';$('#etatSync2').textContent=t+' (version 31)';
 }
 let prodMaj=load('buvette.prodMaj',0),prodAEnvoyer=load('buvette.prodEnvoi',false),prodT,dernierTir=0;
 function lienSumup(t){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -588,7 +588,7 @@ function lienSumup(t){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(n
 function appliqueProduits(pr){
  if(!pr||!Array.isArray(pr.liste)||!pr.liste.length||!(pr.maj>prodMaj)||prodAEnvoyer)return;
  const el=document.activeElement;if(vue==='produits'&&el&&$('#produits').contains(el)&&el.matches('input'))return;
- produits=JSON.parse(JSON.stringify(pr.liste));prodMaj=pr.maj;if(pr.cfg&&typeof pr.cfg==='object'){cfg=pr.cfg;save('buvette.cfg',cfg);majCfgChamps();try{if(Array.isArray(cfg.caissiers)){let ch=false;for(const n of cfg.caissiers)if(n&&!caissiers.includes(n)){caissiers.push(n);ch=true}if(ch){save('buvette.caissiers',caissiers);renderQui()}}}catch(e){}}fixRetours();migre4();save('buvette.produits',produits);save('buvette.prodMaj',prodMaj);
+ produits=JSON.parse(JSON.stringify(pr.liste));prodMaj=pr.maj;if(pr.cfg&&typeof pr.cfg==='object'){cfg=pr.cfg;save('buvette.cfg',cfg);majCfgChamps();try{if(cfg.raz&&cfg.raz>load('buvette.raz',0)){caissiers=(Array.isArray(cfg.caissiers)?cfg.caissiers:[]).slice();if(!caissiers.includes(actuel))actuel='';ventes=ventes.filter(v=>v.t>=cfg.raz);supprQ=[];save('buvette.caissiers',caissiers);save('buvette.actuel',actuel);save('buvette.ventes',ventes);save('buvette.suppr',supprQ);save('buvette.raz',cfg.raz);renderQui();try{if(vue==='recap')renderRecap()}catch(e){}toast('Remise à zéro','Vendeurs et ventes de test effacés')}if(Array.isArray(cfg.caissiers)){let ch=false;for(const n of cfg.caissiers)if(n&&!caissiers.includes(n)){caissiers.push(n);ch=true}if(ch){save('buvette.caissiers',caissiers);renderQui()}}}catch(e){}}fixRetours();migre4();save('buvette.produits',produits);save('buvette.prodMaj',prodMaj);
  for(const k of Object.keys(panier))if(!art(k))delete panier[k];
  renderCaisse();if(vue==='produits')renderProduits();
 }
