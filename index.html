@@ -234,7 +234,8 @@ if(!load('buvette.v3',false)){migre();save('buvette.produits',produits);save('bu
 const art=k=>{const [pid,vid]=String(k).split('~');const p=produits.find(x=>x.id===pid);if(!p)return null;if(!vid)return p.vars&&p.vars.length?null:{nom:p.nom,prix:p.prix};const v=(p.vars||[]).find(x=>x.id===vid);return v?{nom:p.nom+' '+v.nom,prix:v.prix}:null};
 const qteProd=id=>Object.entries(panier).reduce((s,[k,q])=>s+(k.split('~')[0]===id?q:0),0);
 let ventes=load('buvette.ventes',[]);
-let urlSync=load('buvette.sync',''),supprQ=load('buvette.suppr',[]),enSync=false,appareil=load('buvette.appareil','');
+const URL_DEF='https://script.google.com/macros/s/AKfycby4WvcPYHJ2gaak8-NUA-9MY9fdkFYQN8pBggYKoONtRut2N9X5xv9wdzCvf6PRaA/exec';
+let urlSync=load('buvette.sync',null)??URL_DEF,supprQ=load('buvette.suppr',[]),enSync=false,appareil=load('buvette.appareil','');
 if(!appareil){appareil=Math.random().toString(36).slice(2,6).toUpperCase();try{localStorage.setItem('buvette.appareil',JSON.stringify(appareil))}catch{}}
 let caissiers=load('buvette.caissiers',[]),actuel=load('buvette.actuel','');
 let apresQui=null;
