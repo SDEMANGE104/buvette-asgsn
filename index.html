@@ -29,6 +29,9 @@ nav button[aria-pressed=true]{background:var(--jau);color:#111}
 #etat{font-size:13px;color:#e6f4ea;width:100%}
 main{max-width:1400px;margin:0 auto;padding:16px}
 .vue{display:none}.vue.on{display:block}
+html:not(.admin) .adm,html:not(.admin) #qui-l .x{display:none!important}
+nav button.cle{flex:none;background:transparent;border:2px solid #ffffff55;color:#fff;min-width:48px;padding:0 10px}
+html.admin nav button.cle{background:var(--jau);color:#111;border-color:var(--jau)}
 #caisse.on{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
 #grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
 .prod{position:relative;min-height:150px;border-radius:14px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:14px;font-size:26px;line-height:1.15;font-weight:800;font-stretch:105%;transition:transform .08s}
@@ -122,7 +125,8 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
  <nav>
   <button data-v="caisse" aria-pressed="true">Encaisser</button>
   <button data-v="recap" aria-pressed="false">Récap</button>
-  <button data-v="produits" aria-pressed="false">Produits</button>
+  <button data-v="produits" aria-pressed="false" class="adm">Produits</button>
+  <button id="cle" class="cle" aria-label="Accès responsable">🔒</button>
  </nav>
  <div id="etat">Ventes enregistrées sur cet appareil. Fonctionne sans Internet.</div>
 </header>
@@ -146,7 +150,7 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
   <div class="entete">
    <h2 id="recapTitre">Récap du jour</h2>
    <div><label for="jour">Journée</label><input type="date" id="jour"></div>
-   <div><label for="fond">Fond de caisse (€)</label><input id="fond" inputmode="decimal" placeholder="0,00" style="width:130px"></div>
+   <div class="adm"><label for="fond">Fond de caisse (€)</label><input id="fond" inputmode="decimal" placeholder="0,00" style="width:130px"></div>
    <button id="copier">Copier le récap</button>
   </div>
   <p id="etatSync" class="note" style="margin:8px 0 0"></p>
@@ -154,7 +158,7 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
   <div class="cols">
    <div><h3>Par caissier</h3><ul class="barres" id="parCaissier" style="margin-bottom:24px"></ul><h3>Par produit</h3><ul class="barres" id="parProd"></ul></div>
    <div><h3>Toutes les ventes</h3>
-    <table class="stack"><thead><tr><th>Heure</th><th>Détail</th><th>Paiement</th><th>Caissier</th><th>Montant</th><th></th></tr></thead><tbody id="ventes"></tbody></table>
+    <table class="stack"><thead><tr><th>Heure</th><th>Détail</th><th>Paiement</th><th>Caissier</th><th>Montant</th><th class="adm"></th></tr></thead><tbody id="ventes"></tbody></table>
    </div>
   </div>
  </section>
@@ -168,6 +172,9 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
   <p class="note">Collez ici l'adresse du script de la feuille partagée. Chaque vente y est envoyée dès qu'il y a du réseau ; sans réseau, elle attend sur le téléphone et part plus tard.</p>
   <div class="row" style="max-width:820px"><input id="urlSync" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" style="flex:3"><button id="testSync" style="flex:1">Enregistrer et tester</button></div>
   <p id="etatSync2" class="note"></p>
+  <h2 style="font-size:26px;margin-top:32px">Accès responsable</h2>
+  <p class="note">Les bénévoles ne voient que « Encaisser » et « Récap », sans pouvoir supprimer de vente. Le cadenas 🔒 en haut donne l'accès complet avec le code ; il se referme quand l'appli est fermée.</p>
+  <div class="row" style="max-width:820px"><input id="nouvCode" inputmode="numeric" placeholder="Nouveau code (4 chiffres ou plus)" autocomplete="off" style="flex:2"><button id="majCode" style="flex:1">Changer le code</button><button id="verrou" class="go" style="flex:1">Verrouiller maintenant</button></div>
  </section>
 </main>
 
@@ -206,6 +213,15 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
   <h2 id="varT" style="font-size:28px"></h2>
   <div id="varL"></div>
   <div class="row"><button id="varFerme">Retour</button></div>
+ </div>
+</div>
+<div id="mcode" class="mod" role="dialog" aria-modal="true" aria-labelledby="codeT">
+ <div class="boite">
+  <h2 id="codeT" style="font-size:28px">Accès responsable</h2>
+  <p class="note" style="margin:6px 0 12px">Entrez le code pour modifier les produits, supprimer une vente ou régler le fond de caisse.</p>
+  <form id="codeF" class="row" style="margin-bottom:12px"><input id="codeN" type="password" inputmode="numeric" autocomplete="off" placeholder="Code" style="flex:2;font-size:24px"><button class="go">Valider</button></form>
+  <p id="codeE" class="note" style="color:#c0392b;min-height:1.2em;margin:0 0 8px"></p>
+  <div class="row"><button id="codeFerme" type="button">Annuler</button></div>
  </div>
 </div>
 <div id="toast"></div>
@@ -330,12 +346,12 @@ function renderRecap(){
  $('#parProd').innerHTML=s.parP.length?s.parP.map(([n,x])=>`<li><span>${esc(n)} <span class="note">× ${x.q}</span></span><strong>${eur(x.m)}</strong><i style="width:${Math.abs(x.m)/max*100}%"></i></li>`).join(''):'<li class="note">Aucune vente ce jour-là.</li>';
  const maxC=Math.max(1,...s.parC.map(([,x])=>x.esp+x.cb));
  $('#parCaissier').innerHTML=s.parC.length?s.parC.map(([n,x])=>`<li><span>${esc(n)} <span class="note">${x.n} vente${x.n>1?'s':''} · espèces ${eur(x.esp)} · carte ${eur(x.cb)}</span></span><strong>${eur(x.esp+x.cb)}</strong><i style="width:${Math.max(0,(x.esp+x.cb)/maxC*100)}%"></i></li>`).join(''):'<li class="note">Aucune vente ce jour-là.</li>';
- $('#ventes').innerHTML=s.vs.slice().reverse().map(v=>`<tr><td>${heure(v.t)}</td><td>${v.lignes.map(l=>esc(l.q+' '+l.nom)).join(', ')}</td><td>${v.mode==='carte'?'Carte':'Espèces'}</td><td>${esc(v.caissier||'')}</td><td class="n">${eur(v.total)}</td><td><button class="del" data-del="${esc(v.id)}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="6" class="note">Aucune vente.</td></tr>';
+ $('#ventes').innerHTML=s.vs.slice().reverse().map(v=>`<tr><td>${heure(v.t)}</td><td>${v.lignes.map(l=>esc(l.q+' '+l.nom)).join(', ')}</td><td>${v.mode==='carte'?'Carte':'Espèces'}</td><td>${esc(v.caissier||'')}</td><td class="n">${eur(v.total)}</td><td class="adm"><button class="del" data-del="${esc(v.id)}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="6" class="note">Aucune vente.</td></tr>';
 }
 $('#jour').addEventListener('change',e=>{if(e.target.value){jourVu=e.target.value;renderRecap();syncJour(jourVu)}});
 $('#fond').addEventListener('change',e=>{save('buvette.fond.'+jourVu,e.target.value.trim());renderRecap()});
 $('#ventes').addEventListener('click',e=>{
- const b=e.target.closest('[data-del]');if(!b)return;
+ const b=e.target.closest('[data-del]');if(!b||!admin)return;
  if(!b.classList.contains('sur')){b.classList.add('sur');b.textContent='Confirmer ?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sur');b.textContent='Supprimer'}},3000);return}
  const id=b.dataset.del;const vv=ventes.find(v=>v.id===id);if(vv&&vv.gs){supprQ.push(id);save('buvette.suppr',supprQ)}ventes=ventes.filter(v=>v.id!==id);save('buvette.ventes',ventes);renderRecap();synchro();
  if(db)db.doc('ventes/'+id).delete().catch(()=>{});
@@ -377,8 +393,17 @@ $('#listeProd').addEventListener('click',e=>{
 $('#ajout').addEventListener('click',()=>{produits.push({id:'p'+Date.now().toString(36),nom:'Nouveau produit',prix:100,c:produits.length%COLS.length});majProduits(true);const ins=document.querySelectorAll('#listeProd [data-nom]');ins[ins.length-1]?.select()});
 
 /* Navigation */
-function montre(v){vue=v;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));document.querySelectorAll('.vue').forEach(s=>s.classList.toggle('on',s.id===v));if(v==='recap'){renderRecap();syncJour(jourVu)}if(v==='produits')renderProduits()}
-document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)montre(b.dataset.v)});
+function montre(v){if(v==='produits'&&!admin)v='caisse';vue=v;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));document.querySelectorAll('.vue').forEach(s=>s.classList.toggle('on',s.id===v));if(v==='recap'){renderRecap();syncJour(jourVu)}if(v==='produits')renderProduits()}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.v)montre(b.dataset.v)});
+/* Accès responsable */
+let admin=false;const codeOk=()=>String(load('buvette.code','2027'));
+function setAdmin(a){admin=a;document.documentElement.classList.toggle('admin',a);$('#cle').textContent=a?'🔓':'🔒';if(!a&&vue==='produits')montre('caisse');if(vue==='recap')renderRecap()}
+$('#cle').addEventListener('click',()=>{if(admin){setAdmin(false);toast('Accès verrouillé','Mode bénévole');return}$('#codeN').value='';$('#codeE').textContent='';$('#mcode').classList.add('on');setTimeout(()=>$('#codeN').focus(),50)});
+$('#codeF').addEventListener('submit',e=>{e.preventDefault();if($('#codeN').value.trim()===codeOk()){$('#mcode').classList.remove('on');setAdmin(true);toast('Accès complet','Touchez 🔓 pour verrouiller')}else{$('#codeE').textContent='Code incorrect.';$('#codeN').value=''}});
+$('#codeFerme').addEventListener('click',()=>$('#mcode').classList.remove('on'));
+$('#mcode').addEventListener('click',e=>{if(e.target.id==='mcode')$('#mcode').classList.remove('on')});
+$('#majCode').addEventListener('click',()=>{const c=$('#nouvCode').value.trim();if(!/^\d{4,}$/.test(c)){toast('Code refusé','4 chiffres minimum');return}save('buvette.code',c);$('#nouvCode').value='';toast('Code changé','Sur ce téléphone')});
+$('#verrou').addEventListener('click',()=>{setAdmin(false);toast('Accès verrouillé','Mode bénévole')});
 
 /* Sauvegarde en ligne (si disponible) */
 async function pushVente(v){if(!db)return;try{const {ok,gs,...d}=v;await db.doc('ventes/'+v.id).set(d);v.ok=true;save('buvette.ventes',ventes)}catch(e){}}
@@ -418,7 +443,7 @@ $('#quiFerme').addEventListener('click',fermeQui);
 $('#mqui').addEventListener('click',e=>{if(e.target.id==='mqui')fermeQui()});
 $('#qui-l').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.x!=null){const i=+b.dataset.x;if(!b.classList.contains('sur')){b.classList.add('sur','del');b.textContent='?';return}if(caissiers[i]===actuel)actuel='';caissiers.splice(i,1);majCaissiers();return}
+ if(b.dataset.x!=null){if(!admin)return;const i=+b.dataset.x;if(!b.classList.contains('sur')){b.classList.add('sur','del');b.textContent='?';return}if(caissiers[i]===actuel)actuel='';caissiers.splice(i,1);majCaissiers();return}
  actuel=caissiers[+b.dataset.i];majCaissiers();choisi();
 });
 $('#quiF').addEventListener('submit',e=>{e.preventDefault();const n=$('#quiN').value.trim().slice(0,30);if(!n)return;if(!caissiers.includes(n))caissiers.push(n);actuel=n;$('#quiN').value='';majCaissiers();choisi()});
@@ -428,7 +453,7 @@ renderQui();
 function etatSync(msg){
  const n=ventes.filter(v=>!v.gs).length+supprQ.length;
  const t=msg||(!urlSync?'Centralisation Google Sheets non branchée (onglet Produits).':n?`Google Sheets : ${n} envoi${n>1?'s':''} en attente${navigator.onLine?'':' (pas de réseau)'}.`:'Google Sheets : tout est envoyé.');
- $('#etatSync').textContent=t;$('#etatSync2').textContent=t+' (version 9)';
+ $('#etatSync').textContent=t;$('#etatSync2').textContent=t+' (version 10)';
 }
 async function synchro(){
  if(!urlSync||enSync){etatSync();return}
