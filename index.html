@@ -576,7 +576,7 @@ renderQui();
 function etatSync(msg){
  const n=ventes.filter(v=>!v.gs||v.gsMod).length+supprQ.length;
  const t=msg||(!urlSync?'Centralisation Google Sheets non branchée (onglet Produits).':n?`Google Sheets : ${n} envoi${n>1?'s':''} en attente${navigator.onLine?'':' (pas de réseau)'}.`:'Google Sheets : tout est envoyé.');
- $('#etatSync').textContent=t+' (version 31)';$('#etatSync2').textContent=t+' (version 31)';
+ $('#etatSync').textContent=t+' (version 32)';$('#etatSync2').textContent=t+' (version 32)';
 }
 let prodMaj=load('buvette.prodMaj',0),prodAEnvoyer=load('buvette.prodEnvoi',false),prodT,dernierTir=0;
 function lienSumup(t){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -631,20 +631,21 @@ function chargeCommande(txt){const m=String(txt||'').match(/cmd=([^#&\s]*)/);if(
 function lireHash(){if(/cmd=/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}chargeCommande(h)}}
 addEventListener('hashchange',lireHash);setTimeout(lireHash,0);
 let scanS=null,scanBoucle=0,detecteur=null;
-function stopScan(){cancelAnimationFrame(scanBoucle);if(scanS){scanS.getTracks().forEach(t=>t.stop());scanS=null}$('#scanV').srcObject=null;$('#mscan').classList.remove('on')}
+let scanActif=false;function stopScan(){scanActif=false;cancelAnimationFrame(scanBoucle);try{$('#scanV').pause()}catch(e){}if(scanS)scanS.getTracks().forEach(t=>t.enabled=false);$('#mscan').classList.remove('on')}
+function libereCamera(){if(scanS){scanS.getTracks().forEach(t=>t.stop());scanS=null;$('#scanV').srcObject=null}}
 async function ouvreScan(){$('#scanE').textContent='';$('#mscan').classList.add('on');
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('#scanE').textContent="La caméra n'est pas disponible ici. Ouvrez la caisse installée (appli) ou scannez le QR code avec l'appareil photo.";return}
- try{scanS=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}catch(e){$('#scanE').textContent="Accès à la caméra refusé. Autorisez la caméra pour cette appli dans les réglages du téléphone.";return}
- const v=$('#scanV');v.srcObject=scanS;try{await v.play()}catch(e){}
+ const vivant=scanS&&scanS.getVideoTracks().some(t=>t.readyState==='live');if(vivant)scanS.getTracks().forEach(t=>t.enabled=true);else try{scanS=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}catch(e){$('#scanE').textContent="Accès à la caméra refusé. Autorisez la caméra pour cette appli dans les réglages du téléphone.";return}
+ scanActif=true;const v=$('#scanV');if(v.srcObject!==scanS)v.srcObject=scanS;try{await v.play()}catch(e){}
  if(!detecteur&&'BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('qr_code'))detecteur=new BarcodeDetector({formats:['qr_code']})}catch(e){}}
  if(!detecteur&&!window.jsQR){const el=document.createElement('script');el.textContent=$('#jsqrsrc').textContent;document.head.appendChild(el)}
  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});let occupe=false;
- const tour=async()=>{if(!scanS)return;if(!occupe&&v.readyState>=2&&v.videoWidth){occupe=true;let txt=null;
+ const tour=async()=>{if(!scanS||!scanActif)return;if(!occupe&&v.readyState>=2&&v.videoWidth){occupe=true;let txt=null;
    try{if(detecteur){const r=await detecteur.detect(v);if(r&&r[0])txt=r[0].rawValue}else if(window.jsQR){const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);x.drawImage(v,0,0,c.width,c.height);const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'});if(r)txt=r.data}}catch(e){}
    occupe=false;if(txt){if(/cmd=/.test(txt)){stopScan();try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}chargeCommande(txt);return}else $('#scanE').textContent="Ce QR code n'est pas une commande de la buvette."}}
   scanBoucle=requestAnimationFrame(tour)};
  tour()}
-$('#scan').addEventListener('click',ouvreScan);$('#scanFerme').addEventListener('click',stopScan);
+$('#scan').addEventListener('click',ouvreScan);addEventListener('pagehide',libereCamera);$('#scanFerme').addEventListener('click',stopScan);
 /* Affiches A4 imprimables (menu + QR) */
 function affiches(){
  const e=s=>esc(s),pe=c=>eur(Math.abs(c));
