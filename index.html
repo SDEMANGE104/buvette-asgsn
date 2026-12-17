@@ -238,7 +238,7 @@ const art=k=>{const [pid,vid]=String(k).split('~');const p=produits.find(x=>x.id
 const qteProd=id=>Object.entries(panier).reduce((s,[k,q])=>s+(k.split('~')[0]===id?q:0),0);
 let ventes=load('buvette.ventes',[]);
 const URL_DEF='https://script.google.com/macros/s/AKfycby4WvcPYHJ2gaak8-NUA-9MY9fdkFYQN8pBggYKoONtRut2N9X5xv9wdzCvf6PRaA/exec';
-let urlSync=load('buvette.sync',null)??URL_DEF,supprQ=load('buvette.suppr',[]),enSync=false,appareil=load('buvette.appareil','');
+let urlSync=load('buvette.sync',null)||URL_DEF,supprQ=load('buvette.suppr',[]),enSync=false,appareil=load('buvette.appareil','');
 if(!appareil){appareil=Math.random().toString(36).slice(2,6).toUpperCase();try{localStorage.setItem('buvette.appareil',JSON.stringify(appareil))}catch{}}
 let caissiers=load('buvette.caissiers',[]),actuel=load('buvette.actuel','');
 let apresQui=null;
@@ -428,7 +428,7 @@ renderQui();
 function etatSync(msg){
  const n=ventes.filter(v=>!v.gs).length+supprQ.length;
  const t=msg||(!urlSync?'Centralisation Google Sheets non branchée (onglet Produits).':n?`Google Sheets : ${n} envoi${n>1?'s':''} en attente${navigator.onLine?'':' (pas de réseau)'}.`:'Google Sheets : tout est envoyé.');
- $('#etatSync').textContent=t;$('#etatSync2').textContent=t;
+ $('#etatSync').textContent=t;$('#etatSync2').textContent=t+' (version 9)';
 }
 async function synchro(){
  if(!urlSync||enSync){etatSync();return}
@@ -448,8 +448,7 @@ $('#urlSync').value=urlSync;
 $('#testSync').addEventListener('click',async()=>{
  const u=$('#urlSync').value.trim();
  if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){etatSync('Cette adresse ne ressemble pas à un script Google (elle doit commencer par https://script.google.com/).');return}
- urlSync=u;save('buvette.sync',urlSync);
- if(!u){etatSync();return}
+ urlSync=u||URL_DEF;save('buvette.sync',urlSync);$('#urlSync').value=urlSync;
  etatSync('Test en cours…');
  try{const r=await fetch(u,{method:'POST',body:JSON.stringify({appareil,ventes:[],suppr:[]})});const j=await r.json();if(j.ok){etatSync('Connexion réussie.');synchro()}else etatSync('Le script a répondu une erreur : '+(j.erreur||'inconnue'))}catch(e){etatSync('Connexion impossible : vérifiez l\'adresse et le réseau.')}
 });
