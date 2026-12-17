@@ -50,6 +50,7 @@ body.cmd main{padding-bottom:110px}
 #vue .tot{display:flex;justify-content:space-between;font-weight:850;font-size:22px;margin:8px 0 14px}
 #vue .row{display:flex;gap:10px}#vue .row .btn{flex:1}.btn.sec{background:#eee}
 .aide{color:var(--mut);font-size:14px;text-align:center;margin:0}
+.accroche{background:var(--jau);color:#111;border-radius:12px;padding:12px 14px;margin:16px 0 0;font-size:16px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -60,10 +61,11 @@ body.cmd main{padding-bottom:110px}
  <p>Notre carte</p>
 </header>
 <main>
+ <p class="accroche">⏱️ <b>Gagnez du temps :</b> préparez votre commande à l'avance et présentez-nous votre commande via le QR code. Touchez <b>+</b> pour composer votre commande, puis « Mon QR code ».</p>
  <div id="carte"><p class="vide">Chargement de la carte…</p></div>
  <div class="pay"><span class="pm"><svg viewBox="0 0 64 44" width="64" height="44" aria-hidden="true"><rect x="8" y="2" width="48" height="26" rx="3" fill="#7fbf7f" transform="rotate(-6 32 15)"/><rect x="4" y="10" width="50" height="26" rx="3" fill="#3f9a4a"/><circle cx="29" cy="23" r="7" fill="#bfe3bf"/><text x="29" y="27" font-size="11" font-weight="800" text-anchor="middle" fill="#1f5f2a" font-family="system-ui,sans-serif">€</text><circle cx="52" cy="36" r="7.5" fill="#e3b341" stroke="#a07a1c" stroke-width="1.5"/><circle cx="58" cy="30" r="5.5" fill="#d9d9d9" stroke="#8c8c8c" stroke-width="1.5"/></svg><b>Espèces</b></span><span class="pm"><svg viewBox="0 0 64 44" width="64" height="44" aria-hidden="true"><rect x="2" y="4" width="44" height="32" rx="5" fill="#1f5fa8"/><rect x="2" y="10" width="44" height="6" fill="#0d2f57"/><rect x="8" y="22" width="10" height="8" rx="1.5" fill="#f2cc1f"/><g fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"><path d="M50 14a12 12 0 0 1 0 16"/><path d="M55 10a18 18 0 0 1 0 24"/><path d="M60 6a24 24 0 0 1 0 32"/></g></svg><b>Carte sans contact</b></span></div>
  <p id="etat"></p>
- <p class="note">Préparez votre commande avec + : un QR code est créé, montrez-le à la caisse pour gagner du temps. Le paiement se fait au comptoir.</p>
+ <p class="note">Le paiement se fait au comptoir, en espèces ou par carte.</p>
 </main>
 <div id="barre"><div class="t" id="barreT"></div><button id="voir" type="button">Mon QR code</button></div>
 <div id="vue" role="dialog" aria-modal="true" aria-labelledby="vueT"><div class="in">
