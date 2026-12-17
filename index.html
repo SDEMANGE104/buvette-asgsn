@@ -498,7 +498,7 @@ function renderQui(){
  const b=$('#qui');b.textContent=actuel?'Caissier : '+actuel:'Qui encaisse ?';b.classList.toggle('vide',!actuel);
  $('#qui-l').innerHTML=caissiers.map((n,i)=>`<div><button class="nom" data-i="${i}" aria-pressed="${n===actuel}">${esc(n)}</button><button class="x" data-x="${i}" aria-label="Retirer ${esc(n)}">×</button></div>`).join('')||'<p class="note">Aucun prénom pour l\'instant : ajoutez le vôtre ci-dessous.</p>';
 }
-function majCaissiers(){save('buvette.caissiers',caissiers);save('buvette.actuel',actuel);if(db)db.doc('reglages/caissiers').set({liste:caissiers}).catch(()=>{});renderQui()}
+function majCaissiers(){save('buvette.caissiers',caissiers);save('buvette.actuel',actuel);if(admin&&JSON.stringify(cfg.caissiers||[])!==JSON.stringify(caissiers)){cfg={...cfg,caissiers:caissiers.slice()};save('buvette.cfg',cfg);prodMaj=Date.now();prodAEnvoyer=true;save('buvette.prodMaj',prodMaj);save('buvette.prodEnvoi',true);setTimeout(synchro,50)}if(db)db.doc('reglages/caissiers').set({liste:caissiers}).catch(()=>{});renderQui()}
 function ouvreQui(){renderQui();$('#mqui').classList.add('on')}
 function fermeQui(){$('#mqui').classList.remove('on');apresQui=null}
 function choisi(){if(vue==='recap')renderRecap();const f=apresQui;$('#mqui').classList.remove('on');apresQui=null;toast('Bonjour '+actuel,'Les ventes sont notées à votre nom');if(f)f()}
@@ -517,7 +517,7 @@ renderQui();
 function etatSync(msg){
  const n=ventes.filter(v=>!v.gs||v.gsMod).length+supprQ.length;
  const t=msg||(!urlSync?'Centralisation Google Sheets non branchée (onglet Produits).':n?`Google Sheets : ${n} envoi${n>1?'s':''} en attente${navigator.onLine?'':' (pas de réseau)'}.`:'Google Sheets : tout est envoyé.');
- $('#etatSync').textContent=t+' (version 21)';$('#etatSync2').textContent=t+' (version 21)';
+ $('#etatSync').textContent=t+' (version 22)';$('#etatSync2').textContent=t+' (version 22)';
 }
 let prodMaj=load('buvette.prodMaj',0),prodAEnvoyer=load('buvette.prodEnvoi',false),prodT,dernierTir=0;
 function lienSumup(t){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -529,7 +529,7 @@ function lienSumup(t){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(n
 function appliqueProduits(pr){
  if(!pr||!Array.isArray(pr.liste)||!pr.liste.length||!(pr.maj>prodMaj)||prodAEnvoyer)return;
  const el=document.activeElement;if(vue==='produits'&&el&&$('#produits').contains(el)&&el.matches('input'))return;
- produits=JSON.parse(JSON.stringify(pr.liste));prodMaj=pr.maj;if(pr.cfg&&typeof pr.cfg==='object'){cfg=pr.cfg;save('buvette.cfg',cfg);majCfgChamps()}fixRetours();migre4();save('buvette.produits',produits);save('buvette.prodMaj',prodMaj);
+ produits=JSON.parse(JSON.stringify(pr.liste));prodMaj=pr.maj;if(pr.cfg&&typeof pr.cfg==='object'){cfg=pr.cfg;save('buvette.cfg',cfg);majCfgChamps();try{if(Array.isArray(cfg.caissiers)){let ch=false;for(const n of cfg.caissiers)if(n&&!caissiers.includes(n)){caissiers.push(n);ch=true}if(ch){save('buvette.caissiers',caissiers);renderQui()}}}catch(e){}}fixRetours();migre4();save('buvette.produits',produits);save('buvette.prodMaj',prodMaj);
  for(const k of Object.keys(panier))if(!art(k))delete panier[k];
  renderCaisse();if(vue==='produits')renderProduits();
 }
