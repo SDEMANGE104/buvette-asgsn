@@ -50,7 +50,17 @@ body.cmd main{padding-bottom:110px}
 #vue .tot{display:flex;justify-content:space-between;font-weight:850;font-size:22px;margin:8px 0 14px}
 #vue .row{display:flex;gap:10px}#vue .row .btn{flex:1}.btn.sec{background:#eee}
 .aide{color:var(--mut);font-size:14px;text-align:center;margin:0}
-.accroche{background:var(--jau);color:#111;border-radius:12px;padding:12px 14px;margin:16px 0 0;font-size:16px;line-height:1.4}
+.accroche{background:var(--jau);color:#111;border-radius:18px;padding:18px 16px 16px;margin:16px 0 0;box-shadow:0 4px 0 #c9a90f}
+.acc-t{border:0!important;margin:0 0 12px!important;padding:0!important;text-transform:none!important;letter-spacing:0!important;color:#111!important;font-size:25px!important;line-height:1.15;font-weight:900;text-align:center}
+.etapes{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.etapes li{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:10px 12px;font-size:18px;line-height:1.3}
+.etapes .num{flex:none;width:30px;height:30px;border-radius:50%;background:#111;color:var(--jau);font-weight:900;display:grid;place-items:center;font-size:17px}
+.etapes .ico{flex:none;width:44px;display:grid;place-items:center;font-size:30px}
+.plusdemo{width:40px;height:40px;border-radius:50%;background:var(--vert);color:#fff;font-size:28px;font-weight:800;display:grid;place-items:center;line-height:1}
+.gen{width:100%;background:#111;color:#fff;border:0;border-radius:14px;font-size:21px;font-weight:900;padding:16px;cursor:pointer}
+.gen-aide{margin:8px 0 0;text-align:center;font-weight:700;min-height:0}
+.gen-aide:empty{display:none}
+@keyframes flash{0%,100%{box-shadow:0 0 0 0 #1f9a4600}50%{box-shadow:0 0 0 6px #1f9a4688}}.q.flash button.p{animation:flash .6s 3}
 </style>
 </head>
 <body>
@@ -61,13 +71,22 @@ body.cmd main{padding-bottom:110px}
  <p>Notre carte</p>
 </header>
 <main>
- <p class="accroche">⏱️ <b>Gagnez du temps :</b> préparez votre commande à l'avance et présentez-nous votre commande via le QR code. Touchez <b>+</b> pour composer votre commande, puis « Mon QR code ».</p>
+ <section class="accroche">
+  <h2 class="acc-t">⏱️ Gagnez du temps,<br>commandez sans attendre !</h2>
+  <ol class="etapes">
+   <li><span class="num">1</span><span class="ico"><span class="plusdemo">+</span></span><span class="txt"><b>Je choisis</b> en touchant le bouton vert à côté de chaque produit</span></li>
+   <li><span class="num">2</span><span class="ico"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#111" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm3 3h2v2h-2zm2-3h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zM6 6h2v2H6zm10 0h2v2h-2zM6 16h2v2H6z"/></svg></span><span class="txt"><b>Je génère</b> mon QR code</span></li>
+   <li><span class="num">3</span><span class="ico">🙋</span><span class="txt"><b>Je le montre</b> au comptoir et je paie : c'est prêt plus vite !</span></li>
+  </ol>
+  <button type="button" class="gen" id="gen">Générer mon QR code</button>
+  <p class="gen-aide" id="genAide"></p>
+ </section>
  <div id="carte"><p class="vide">Chargement de la carte…</p></div>
  <div class="pay"><span class="pm"><svg viewBox="0 0 64 44" width="64" height="44" aria-hidden="true"><rect x="8" y="2" width="48" height="26" rx="3" fill="#7fbf7f" transform="rotate(-6 32 15)"/><rect x="4" y="10" width="50" height="26" rx="3" fill="#3f9a4a"/><circle cx="29" cy="23" r="7" fill="#bfe3bf"/><text x="29" y="27" font-size="11" font-weight="800" text-anchor="middle" fill="#1f5f2a" font-family="system-ui,sans-serif">€</text><circle cx="52" cy="36" r="7.5" fill="#e3b341" stroke="#a07a1c" stroke-width="1.5"/><circle cx="58" cy="30" r="5.5" fill="#d9d9d9" stroke="#8c8c8c" stroke-width="1.5"/></svg><b>Espèces</b></span><span class="pm"><svg viewBox="0 0 64 44" width="64" height="44" aria-hidden="true"><rect x="2" y="4" width="44" height="32" rx="5" fill="#1f5fa8"/><rect x="2" y="10" width="44" height="6" fill="#0d2f57"/><rect x="8" y="22" width="10" height="8" rx="1.5" fill="#f2cc1f"/><g fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"><path d="M50 14a12 12 0 0 1 0 16"/><path d="M55 10a18 18 0 0 1 0 24"/><path d="M60 6a24 24 0 0 1 0 32"/></g></svg><b>Carte sans contact</b></span></div>
  <p id="etat"></p>
  <p class="note">Le paiement se fait au comptoir, en espèces ou par carte.</p>
 </main>
-<div id="barre"><div class="t" id="barreT"></div><button id="voir" type="button">Mon QR code</button></div>
+<div id="barre"><div class="t" id="barreT"></div><button id="voir" type="button">Générer mon QR code</button></div>
 <div id="vue" role="dialog" aria-modal="true" aria-labelledby="vueT"><div class="in">
  <h2 id="vueT">Ma commande</h2>
  <p class="aide">Montrez ce QR code à la caisse. Vous payez au comptoir.</p>
@@ -131,11 +150,11 @@ const nb=()=>Object.values(cmd).reduce((a,b)=>a+b,0);
 const tot=()=>Object.entries(cmd).reduce((s,[k,q])=>s+(arts[k]?arts[k].prix*q:0),0);
 function majBarre(){const n=nb();$('#barre').classList.toggle('on',n>0);document.body.classList.toggle('cmd',n>0);$('#barreT').innerHTML=n?`Ma commande · ${eur(tot())}<small>${n} article${n>1?'s':''}</small>`:''}
 function majQ(k){const el=document.querySelector(`[data-q="${CSS.escape(k)}"]`);if(!el)return;const q=cmd[k]||0;el.querySelector('b').textContent=q;el.classList.toggle('zero',!q)}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-p],[data-m]');if(!b)return;const k=b.dataset.p||b.dataset.m;cmd[k]=Math.max(0,Math.min(99,(cmd[k]||0)+(b.dataset.p?1:-1)));if(!cmd[k])delete cmd[k];sauve();majQ(k);majBarre()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-p],[data-m]');if(!b)return;const k=b.dataset.p||b.dataset.m;cmd[k]=Math.max(0,Math.min(99,(cmd[k]||0)+(b.dataset.p?1:-1)));if(!cmd[k])delete cmd[k];sauve();majQ(k);majBarre();if(nb())$('#genAide').textContent=''});
 const lien=()=>CAISSE+'#cmd='+Object.entries(cmd).map(([k,q])=>k+'*'+q).join(',');
 function voir(){if(!nb())return;const q=qrcode(0,'M');q.addData(lien());q.make();$('#vueQr').innerHTML=q.createSvgTag({cellSize:8,margin:4,scalable:true});
  $('#vueL').innerHTML=Object.entries(cmd).map(([k,q])=>`<li><span>${q} × ${esc(arts[k]?arts[k].nom:k)}</span><span>${arts[k]?eur(arts[k].prix*q):''}</span></li>`).join('');$('#vueTot').textContent=eur(tot());$('#vue').classList.add('on');scrollTo(0,0)}
-$('#voir').addEventListener('click',voir);$('#modif').addEventListener('click',()=>$('#vue').classList.remove('on'));
+$('#voir').addEventListener('click',voir);$('#gen').addEventListener('click',()=>{if(nb()){$('#genAide').textContent='';voir();return}$('#genAide').textContent='Choisissez d\'abord au moins un produit avec le bouton vert + 👇';const q=document.querySelector('.q');if(q){q.scrollIntoView({behavior:'smooth',block:'center'});document.querySelectorAll('.q').forEach(e=>{e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')})}});$('#modif').addEventListener('click',()=>$('#vue').classList.remove('on'));
 $('#vider').addEventListener('click',()=>{cmd={};sauve();$('#vue').classList.remove('on');for(const el of document.querySelectorAll('[data-q]'))majQ(el.dataset.q);majBarre()});
 const heure=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 let cache=null;try{cache=JSON.parse(localStorage.getItem('menu.liste'))}catch(e){}
