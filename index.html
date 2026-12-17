@@ -61,6 +61,10 @@ aside h2{font-size:20px;padding:12px 16px;border-bottom:2px solid var(--ink)}
 .go:disabled{opacity:.35;cursor:default}
 #modal,.mod{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:16px;z-index:9}
 #modal.on,.mod.on{display:grid}
+nav button.qrb{flex:none;background:transparent;border:2px solid #ffffff55;color:#fff;padding:0 12px}
+.qrboite{max-width:520px;width:100%}.qrimg svg{display:block;width:100%;max-width:420px;height:auto;aspect-ratio:1;margin:0 auto;background:#fff}
+@media print{body.pqr>*:not(#mqr){display:none!important}body.pqr #mqr{position:static;display:block!important;background:#fff;padding:0}body.pqr #mqr .boite{box-shadow:none;border:0;max-width:none;color:#000;background:#fff}body.pqr .noprint{display:none!important}body.pqr .qrimg svg{max-width:13cm}body.pqr #qrT{font-size:40px!important;color:#000}}
+
 .boite{background:var(--bg);border-radius:18px;width:min(560px,100%);padding:20px;max-height:100%;overflow:auto}
 .boite .big{font-size:52px;margin:4px 0 14px}
 .seg{display:flex;gap:8px;margin-bottom:14px}
@@ -140,7 +144,7 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
   <button data-v="caisse" aria-pressed="true">Encaisser</button>
   <button data-v="recap" aria-pressed="false">Récap</button>
   <button data-v="produits" aria-pressed="false" class="adm">Produits</button>
-  <button id="cle" class="cle" aria-label="Accès responsable">🔒</button>
+  <button id="qrBtn" class="qrb" aria-label="Afficher le QR code de la carte">📱 Carte</button><button id="cle" class="cle" aria-label="Accès responsable">🔒</button>
  </nav>
  <div id="etat">Ventes enregistrées sur cet appareil. Fonctionne sans Internet.</div>
 </header>
@@ -243,6 +247,17 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
   <form id="codeF" class="row" style="margin-bottom:12px"><input id="codeN" type="password" inputmode="numeric" autocomplete="off" placeholder="Code" style="flex:2;font-size:24px"><button class="go">Valider</button></form>
   <p id="codeE" class="note" style="color:#c0392b;min-height:1.2em;margin:0 0 8px"></p>
   <div class="row"><button id="codeFerme" type="button">Annuler</button></div>
+ </div>
+</div>
+<div id="mqr" class="mod" role="dialog" aria-modal="true" aria-labelledby="qrT">
+ <div class="boite qrboite">
+  <h2 id="qrT" style="font-size:30px;text-align:center">Notre carte et nos prix</h2>
+  <p class="note qrsous" style="text-align:center;margin:6px 0 10px">Scannez avec l'appareil photo de votre téléphone</p>
+  <div class="qrimg"><svg id="qrSvg" role="img" aria-label="QR code de la carte" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" class="segno"><g><path fill="#fff" d="M0 0h37v37h-37z"/><path class="qrline" stroke="#111" d="M2 2.5h7m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m2 0h1m1 0h1m2 0h7m-33 1h1m5 0h1m2 0h2m1 0h1m3 0h2m1 0h1m2 0h1m3 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m2 0h1m1 0h3m5 0h3m1 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m2 0h2m1 0h1m2 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h5m1 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h2m3 0h1m1 0h2m1 0h2m3 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h1m2 0h2m1 0h5m2 0h2m1 0h1m-25 1h1m3 0h1m1 0h4m7 0h1m1 0h11m2 0h1m-31 1h2m1 0h1m2 0h3m1 0h5m6 0h1m1 0h1m3 0h3m-31 1h1m3 0h2m1 0h3m1 0h1m2 0h1m1 0h1m3 0h1m1 0h2m4 0h1m1 0h1m-31 1h1m6 0h1m1 0h3m1 0h8m1 0h3m6 0h1m-32 1h2m3 0h1m2 0h3m1 0h3m2 0h1m1 0h5m1 0h1m1 0h2m2 0h1m-33 1h2m1 0h3m1 0h3m1 0h1m1 0h1m2 0h1m2 0h1m3 0h2m2 0h1m1 0h2m-30 1h2m1 0h1m1 0h1m1 0h5m1 0h1m1 0h4m3 0h1m1 0h2m1 0h1m2 0h1m-31 1h5m1 0h1m3 0h2m1 0h1m2 0h1m1 0h3m2 0h3m-24 1h5m1 0h7m1 0h1m2 0h5m1 0h1m1 0h2m1 0h1m-32 1h1m2 0h2m4 0h1m1 0h1m1 0h6m1 0h2m1 0h1m5 0h2m-31 1h1m1 0h7m1 0h1m1 0h1m2 0h2m1 0h1m4 0h2m2 0h1m1 0h1m1 0h1m-31 1h1m1 0h1m1 0h1m2 0h3m1 0h3m5 0h8m3 0h1m-32 1h1m2 0h1m1 0h5m1 0h1m3 0h2m2 0h4m1 0h1m1 0h1m1 0h2m2 0h1m-33 1h1m1 0h1m1 0h1m2 0h1m1 0h1m1 0h2m1 0h1m2 0h4m1 0h2m1 0h1m3 0h3m-29 1h2m1 0h5m1 0h4m1 0h1m3 0h1m1 0h2m3 0h2m1 0h1m-30 1h1m2 0h1m1 0h2m1 0h1m3 0h4m3 0h1m3 0h2m1 0h1m2 0h1m-32 1h4m1 0h2m2 0h3m1 0h1m3 0h1m1 0h1m1 0h1m2 0h6m1 0h2m-25 1h3m1 0h2m1 0h1m4 0h1m1 0h1m1 0h1m3 0h1m1 0h1m-31 1h7m1 0h2m1 0h2m2 0h3m3 0h1m2 0h1m1 0h1m1 0h2m1 0h1m-32 1h1m5 0h1m2 0h1m1 0h3m2 0h3m2 0h1m2 0h1m3 0h1m3 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m3 0h4m2 0h6m1 0h2m-33 1h1m1 0h3m1 0h1m2 0h1m1 0h1m1 0h1m2 0h1m2 0h2m3 0h1m1 0h5m-31 1h1m1 0h3m1 0h1m3 0h1m3 0h1m1 0h3m1 0h3m3 0h4m-30 1h1m5 0h1m2 0h3m5 0h5m2 0h2m-26 1h7m1 0h4m1 0h1m1 0h1m1 0h1m3 0h1m1 0h2m7 0h1"/></g></svg>
+</div>
+  <p class="qrurl" style="text-align:center;font-weight:700;margin:10px 0 2px;word-break:break-all">sdemange104.github.io/buvette-asgsn/menu/</p>
+  <p class="note qrpied" style="text-align:center;margin:0 0 14px">Buvette ASGSN · Gérardmer Fa Sol'Ac</p>
+  <div class="row noprint"><button id="qrImp" type="button" class="go">Imprimer</button><button id="qrFerme" type="button">Fermer</button></div>
  </div>
 </div>
 <div id="toast"></div>
@@ -461,7 +476,7 @@ let admin=false;const codeOk=()=>String(load('buvette.code','2027'));
 function setAdmin(a){admin=a;document.documentElement.classList.toggle('admin',a);$('#cle').textContent=a?'🔓':'🔒';if(!a&&vue==='produits')montre('caisse');if(vue==='recap')renderRecap()}
 $('#cle').addEventListener('click',()=>{if(admin){setAdmin(false);toast('Accès verrouillé','Mode bénévole');return}$('#codeN').value='';$('#codeE').textContent='';$('#mcode').classList.add('on');setTimeout(()=>$('#codeN').focus(),50)});
 $('#codeF').addEventListener('submit',e=>{e.preventDefault();if($('#codeN').value.trim()===codeOk()){$('#mcode').classList.remove('on');setAdmin(true);toast('Accès complet','Touchez 🔓 pour verrouiller')}else{$('#codeE').textContent='Code incorrect.';$('#codeN').value=''}});
-$('#codeFerme').addEventListener('click',()=>$('#mcode').classList.remove('on'));
+$('#codeFerme').addEventListener('click',()=>$('#mcode').classList.remove('on'));$('#qrBtn').addEventListener('click',()=>$('#mqr').classList.add('on'));$('#qrFerme').addEventListener('click',()=>$('#mqr').classList.remove('on'));$('#mqr').addEventListener('click',e=>{if(e.target.id==='mqr')$('#mqr').classList.remove('on')});$('#qrImp').addEventListener('click',()=>{document.body.classList.add('pqr');setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('pqr'),500)},50)});
 $('#mcode').addEventListener('click',e=>{if(e.target.id==='mcode')$('#mcode').classList.remove('on')});
 $('#majCode').addEventListener('click',()=>{const c=$('#nouvCode').value.trim();if(!/^\d{4,}$/.test(c)){toast('Code refusé','4 chiffres minimum');return}save('buvette.code',c);$('#nouvCode').value='';toast('Code changé','Sur ce téléphone')});
 $('#pousseProd').addEventListener('click',()=>{prodMaj=Date.now();prodAEnvoyer=true;save('buvette.prodMaj',prodMaj);save('buvette.prodEnvoi',true);synchro();toast('Liste envoyée','Les téléphones la reçoivent sous une minute')});
@@ -518,7 +533,7 @@ renderQui();
 function etatSync(msg){
  const n=ventes.filter(v=>!v.gs||v.gsMod).length+supprQ.length;
  const t=msg||(!urlSync?'Centralisation Google Sheets non branchée (onglet Produits).':n?`Google Sheets : ${n} envoi${n>1?'s':''} en attente${navigator.onLine?'':' (pas de réseau)'}.`:'Google Sheets : tout est envoyé.');
- $('#etatSync').textContent=t+' (version 24)';$('#etatSync2').textContent=t+' (version 24)';
+ $('#etatSync').textContent=t+' (version 25)';$('#etatSync2').textContent=t+' (version 25)';
 }
 let prodMaj=load('buvette.prodMaj',0),prodAEnvoyer=load('buvette.prodEnvoi',false),prodT,dernierTir=0;
 function lienSumup(t){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
